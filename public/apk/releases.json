@@ -56,6 +56,19 @@
   },
   "channels": {
     "production": [],
-    "uat": []
+    "uat": [
+      {
+        "version": "1.0.6",
+        "date": "2026-12-15",
+        "file": "https://github.com/SINGTHOUX/cs-app-download/releases/download/uat-v1.0.6/cs-app-uat-1.0.6.apk",
+        "tag": "uat-v1.0.6",
+        "size": 75012307,
+        "sha256": "1fa40b7a2fcfdeaaf0535ee9b05be33085acfae5a6cb53ec738be5d759791f96",
+        "notes": [
+          "Implement multi merchant supported",
+          "Improved performance"
+        ]
+      }
+    ]
   }
 }
