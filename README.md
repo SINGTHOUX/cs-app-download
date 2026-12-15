@@ -1,0 +1,198 @@
+# CS App: หน้าดาวน์โหลด APK
+
+หน้าเว็บสำหรับแจกไฟล์ APK ของแอป CS (Production และ UAT) ให้ทีมกดโหลดไปติดตั้งบนมือถือ Android
+สร้างด้วย React + [Vite](https://vite.dev/) หน้าเว็บอยู่บน **GitHub Pages** และไฟล์ APK อยู่บน **GitHub Releases** (ฟรีทั้งคู่)
+
+```
+พนักงาน → https://<user>.github.io/<repo>/  →  กด Download APK  →  โหลดจาก GitHub Releases ทันที
+```
+
+> ⚠️ GitHub Pages แบบฟรีต้องใช้ repository แบบ **Public**
+> ใครที่ได้ลิงก์ก็เปิดหน้าเว็บและโหลด APK ได้ และโค้ดใน repo นี้ทุกคนเห็นได้
+> ห้ามใส่รหัสผ่าน, API key หรือข้อมูลลับใด ๆ ไว้ใน repo นี้
+> หน้าเว็บตั้ง `noindex` ไว้แล้ว เพื่อไม่ให้ Google เก็บไปแสดงในผลค้นหา
+
+---
+
+## ตั้งค่า GitHub (ทำครั้งเดียว)
+
+### 1. ติดตั้งเครื่องมือ
+
+```bash
+brew install gh        # GitHub CLI
+gh auth login          # เลือก GitHub.com → HTTPS → Login with a web browser
+```
+
+### 2. สร้าง repository และ push โค้ดขึ้นไป
+
+ในโฟลเดอร์ `app_hosting`:
+
+```bash
+git init -b main
+git add .
+git commit -m "CS App download page"
+gh repo create cs-app-download --public --source . --push
+```
+
+เปลี่ยนชื่อ `cs-app-download` ได้ตามต้องการ (จะเป็นส่วนหนึ่งของ URL)
+
+### 3. เปิด GitHub Pages
+
+1. เปิด repo บน github.com → **Settings** → **Pages**
+2. ที่ **Build and deployment → Source** เลือก **GitHub Actions**
+3. ไปที่แท็บ **Actions** → เลือก **Deploy to GitHub Pages** → กด **Run workflow**
+4. รอประมาณ 1 นาที เว็บจะอยู่ที่ `https://<ชื่อ user>.github.io/cs-app-download/`
+
+หลังจากนี้ ทุกครั้งที่ push เข้า `main` หน้าเว็บจะ build และอัปเดตเองอัตโนมัติ (ดูไฟล์ `.github/workflows/deploy.yml`)
+
+---
+
+## เพิ่ม APK เวอร์ชันใหม่
+
+```bash
+# เวอร์ชันทดสอบ
+npm run release -- path/to/app-uat.apk --channel uat --version 1.2.0-rc1 --notes "ทดสอบฟีเจอร์ A"
+
+# เวอร์ชันใช้งานจริง
+npm run release -- path/to/app-release.apk --channel production --version 1.2.0 \
+  --notes "แก้ปัญหาแชตโหลดช้า" --notes "เพิ่มเทมเพลตข้อความ"
+```
+
+คำสั่งนี้จะ
+1. สร้าง GitHub Release ชื่อ `production-v1.2.0` หรือ `uat-v1.2.0-rc1` แล้วอัปโหลด APK เข้าไป (UAT จะติดป้าย Pre-release)
+2. คำนวณขนาดไฟล์และ SHA-256
+3. ใส่เวอร์ชันนี้ไว้บนสุดของช่องนั้นใน `public/apk/releases.json`
+4. commit + push `releases.json` → หน้าเว็บอัปเดตเองในประมาณ 1 นาที
+
+ข้อควรรู้
+- ต้องใส่ `--channel` ทุกครั้ง (`production` หรือย่อว่า `prod`, `uat`) กันการปล่อยไฟล์ผิดช่อง
+- `--version` ใช้ได้เฉพาะตัวอักษร ตัวเลข `.` `-` `+` `_` เช่น `1.2.0`, `1.2.0-rc1`
+- ใส่ `--date 2026-12-01` ถ้าต้องการกำหนดวันที่เอง (ไม่ใส่ = วันนี้)
+- ใส่ `--no-push` ถ้าอยาก commit / push เอง
+- ไฟล์ APK แต่ละไฟล์ต้องเล็กกว่า 2 GB (ข้อจำกัดของ GitHub Releases)
+- ไฟล์ APK **ไม่ได้อยู่ใน git** (ตั้งใน `.gitignore` แล้ว) อยู่บน GitHub Releases อย่างเดียว
+
+### ลงทั้ง UAT และ Production ในมือถือเครื่องเดียว
+ถ้าสองเวอร์ชันใช้ applicationId เดียวกัน การลง UAT จะทับ Production (หรือติดตั้งไม่ได้ถ้า sign คนละ key)
+ให้ตั้ง `applicationIdSuffix ".uat"` ใน build type หรือ flavor ของ UAT ใน `build.gradle`
+
+---
+
+## ลบเวอร์ชันเก่า
+
+```bash
+# ลบทีละเวอร์ชัน
+npm run remove -- --channel uat --version 1.0.6
+
+# เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง ที่เก่ากว่านั้นลบทิ้ง
+npm run prune -- --keep 10
+
+# เฉพาะช่อง UAT เก็บไว้ 3 เวอร์ชัน
+npm run prune -- --keep 3 --channel uat
+
+# ดูก่อนว่าจะลบอะไร โดยยังไม่ลบจริง
+npm run prune -- --keep 10 --dry-run
+```
+
+- แสดงรายการแล้วถามยืนยัน `(y/N)` ก่อนลบทุกครั้ง (ใส่ `--yes` เพื่อข้ามการถาม)
+- ลบทั้ง GitHub Release (รวม tag) และรายการใน `releases.json` แล้ว push ให้ ลบแล้วกู้คืนไม่ได้
+- "ล่าสุด" คือเวอร์ชันที่เพิ่มทีหลังสุด และ `prune` จะเก็บเวอร์ชันล่าสุดไว้เสมอ
+- ถ้าลบเวอร์ชันล่าสุดด้วย `remove` เวอร์ชันก่อนหน้าจะขึ้นเป็นเวอร์ชันล่าสุดแทน
+
+---
+
+## ทดสอบในเครื่อง
+
+```bash
+npm install      # ครั้งแรกครั้งเดียว
+npm run dev      # http://localhost:5173
+```
+
+QR code บนหน้าเว็บชี้ไปที่ลิงก์ GitHub Releases โดยตรง มือถือสแกนได้ทันทีแม้เปิดหน้าเว็บผ่าน localhost
+
+---
+
+## Production กับ UAT
+
+หน้าเว็บแยกเป็น 2 ช่อง สลับได้ด้วยปุ่มมุมขวาบน
+- **Production** (สีแดง) คือเวอร์ชันใช้งานจริง และเป็นหน้าแรกที่ทุกคนเห็น
+- **UAT** (สีส้ม มี tag "Test build") คือเวอร์ชันทดสอบ ส่งลิงก์ตรงให้ทีมทดสอบได้ด้วย `?channel=uat`
+
+## ภาษา (EN / TH)
+
+หน้าเว็บเปิดเป็นภาษาอังกฤษก่อนเสมอ ผู้ใช้กดสลับ EN / TH ได้ที่มุมขวาบน และเบราว์เซอร์จะจำภาษาที่เลือกไว้
+ส่งลิงก์ภาษาไทยตรง ๆ ได้ด้วย `?lang=th` เช่น `...github.io/cs-app-download/?lang=th&channel=uat`
+
+- ข้อความบนหน้าเว็บทั้งหมดอยู่ใน `src/i18n/messages.js` (ก้อน `en` และ `th`)
+- ข้อความใน `releases.json` เช่น description, caption ของภาพ และ release notes เขียนได้ 2 แบบ
+  - ข้อความเดียว: `"notes": ["Fixed login bug"]` (แสดงเหมือนกันทุกภาษา)
+  - แยกภาษา: `"notes": [{ "en": "Fixed login bug", "th": "แก้บัคเข้าสู่ระบบ" }]`
+  ถ้าไม่มีภาษาที่เลือก จะแสดงภาษาอังกฤษแทน
+
+## ภาพหน้าจอแอป (App preview)
+
+วางภาพไว้ใน `public/screenshots/` แล้วแก้รายการใน `app.screenshots` ของ `public/apk/releases.json`
+แต่ละภาพมี `src`, `caption` และ `description` (ใส่แยกภาษาได้แบบ `{ "en": "...", "th": "..." }`)
+ถ้าลบ `screenshots` ออก ส่วน App preview จะซ่อนเอง
+
+## โลโก้และสี
+
+- โลโก้อยู่ที่ `public/logo.png` (ใช้เป็นทั้งไอคอนบนหน้าเว็บและ favicon) เปลี่ยนโดยวางไฟล์ใหม่ทับชื่อเดิม
+- สีหลักของแบรนด์ (#8D191B) และสีอื่น ๆ แก้ได้ที่ด้านบนของ `src/index.css`
+- ชื่อแอป คำอธิบาย และ Android ขั้นต่ำ แก้ได้ที่ส่วน `app` ใน `public/apk/releases.json`
+
+---
+
+## คำสั่งทั้งหมด
+
+| คำสั่ง | ทำอะไร |
+| --- | --- |
+| `npm run dev` | รันในเครื่อง แก้โค้ดแล้วหน้าเว็บอัปเดตทันที |
+| `npm run release -- <apk> --channel uat --version x.y.z` | อัปโหลด APK ขึ้น GitHub Releases + อัปเดตหน้าเว็บ |
+| `npm run remove -- --channel uat --version x.y.z` | ลบเวอร์ชันที่ระบุ |
+| `npm run prune -- --keep 10` | เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง |
+| `npm run build` | build ไว้ใน `dist/` (GitHub Actions ทำให้เองตอน push) |
+| `npm run lint` | ตรวจโค้ดด้วย oxlint |
+
+## โครงสร้างโปรเจกต์
+
+```
+app_hosting/
+├── .github/workflows/
+│   └── deploy.yml          # build + deploy ขึ้น GitHub Pages เมื่อ push เข้า main
+├── index.html
+├── vite.config.js          # ตั้งค่า Vite (base path สำหรับ GitHub Pages, alias @)
+├── scripts/
+│   ├── add-release.mjs     # npm run release
+│   ├── remove-release.mjs  # npm run remove / prune
+│   └── lib/common.mjs      # ส่วนที่ใช้ร่วมกัน (gh, git, releases.json)
+├── public/
+│   ├── logo.png            # โลโก้แอป / favicon
+│   ├── screenshots/        # ภาพหน้าจอแอปสำหรับส่วน App preview
+│   └── apk/
+│       └── releases.json   # รายการเวอร์ชันของทั้งสองช่อง (หน้าเว็บอ่านไฟล์นี้)
+└── src/
+    ├── main.jsx            # จุดเริ่มต้น + โหลดฟอนต์
+    ├── App.jsx
+    ├── index.css           # สี ฟอนต์ ค่าพื้นฐานทั้งแอป
+    ├── i18n/
+    │   ├── messages.js     # ข้อความทุกภาษา (en, th)
+    │   └── LanguageProvider.jsx
+    ├── pages/
+    │   ├── DownloadPage.jsx
+    │   └── DownloadPage.css
+    ├── components/
+    │   ├── AppIcon.jsx        # ไอคอนแอป
+    │   ├── AppPreview.jsx     # ภาพหน้าจอแอป + หน้าต่างขยายภาพ
+    │   ├── ChannelSwitch.jsx  # ปุ่มสลับ Production / UAT
+    │   ├── LanguageSwitch.jsx # ปุ่มสลับ EN / TH
+    │   ├── LatestRelease.jsx  # เวอร์ชันล่าสุด + ปุ่มดาวน์โหลด
+    │   ├── QrTag.jsx          # QR code สำหรับสแกนจากคอม
+    │   ├── InstallSteps.jsx   # ขั้นตอนติดตั้ง
+    │   ├── ReleaseHistory.jsx # เวอร์ชันก่อนหน้า
+    │   └── CopyText.jsx       # SHA-256 + ปุ่มคัดลอก
+    ├── hooks/                 # useReleases, useChannel, useI18n, usePlatform
+    └── utils/
+        ├── channels.js        # ตั้งค่าช่อง Production / UAT
+        └── format.js          # ขนาดไฟล์ วันที่ และ URL (รองรับ base path ของ GitHub Pages)
+```

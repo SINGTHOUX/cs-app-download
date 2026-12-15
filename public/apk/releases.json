@@ -1,0 +1,61 @@
+{
+  "app": {
+    "name": "CS App",
+    "description": {
+      "en": "App for the Customer Service team",
+      "th": "แอปสำหรับทีม Customer Service"
+    },
+    "minAndroid": "8.0",
+    "icon": "/logo.png",
+    "screenshots": [
+      {
+        "src": "/screenshots/sign-in.webp",
+        "caption": {
+          "en": "Sign in",
+          "th": "เข้าสู่ระบบ"
+        },
+        "description": {
+          "en": "Sign in with your staff account.",
+          "th": "เข้าสู่ระบบด้วยบัญชีพนักงาน"
+        }
+      },
+      {
+        "src": "/screenshots/home.webp",
+        "caption": {
+          "en": "Home",
+          "th": "หน้าหลัก"
+        },
+        "description": {
+          "en": "Register customers and open gold deposit accounts.",
+          "th": "ลงทะเบียนลูกค้าและเปิดบัญชีฝากทอง"
+        }
+      },
+      {
+        "src": "/screenshots/history.webp",
+        "caption": {
+          "en": "History",
+          "th": "ประวัติ"
+        },
+        "description": {
+          "en": "See the accounts you’ve opened, by month.",
+          "th": "ดูบัญชีที่เปิดไปแล้ว แยกตามเดือน"
+        }
+      },
+      {
+        "src": "/screenshots/settings.webp",
+        "caption": {
+          "en": "Settings",
+          "th": "ตั้งค่า"
+        },
+        "description": {
+          "en": "Check your branch and change the language.",
+          "th": "ดูสาขาของคุณและเปลี่ยนภาษา"
+        }
+      }
+    ]
+  },
+  "channels": {
+    "production": [],
+    "uat": []
+  }
+}

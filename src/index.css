@@ -1,0 +1,61 @@
+:root {
+  --paper: #f3f1f0;
+  --surface: #ffffff;
+  --ink: #241b1b;
+  --muted: #675d5c;
+  --line: #dcd4d2;
+  --go: #8d191b; /* primary color ของแบรนด์ */
+  --go-deep: #6c1214;
+  --go-tint: #f6e3e2;
+  --warn-bg: #fff3d1;
+  --warn-ink: #5f4500;
+
+  --font-body: 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
+  --font-display: 'Bai Jamjuree', 'IBM Plex Sans Thai', system-ui, sans-serif;
+
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--go);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
