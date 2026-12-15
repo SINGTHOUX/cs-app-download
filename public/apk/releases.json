@@ -88,6 +88,10 @@
     "uat": {
       "url": "https://testflight.apple.com/join/AtV43cSd",
       "version": "1.0.6 (41)"
+    },
+    "production": {
+      "url": "https://testflight.apple.com/join/qWS1GT6d",
+      "version": "1.0.4 (39)"
     }
   }
 }
