@@ -55,7 +55,20 @@
     ]
   },
   "channels": {
-    "production": [],
+    "production": [
+      {
+        "version": "1.0.6",
+        "date": "2026-12-15",
+        "file": "https://github.com/SINGTHOUX/cs-app-download/releases/download/production-v1.0.6/cs-app-1.0.6.apk",
+        "tag": "production-v1.0.6",
+        "size": 75012291,
+        "sha256": "2d6e43ea13d96cab140f4d246050965c787aff1673b13b824a425914c4ded95b",
+        "notes": [
+          "Implement multi merchant supported",
+          "Improved performance"
+        ]
+      }
+    ],
     "uat": [
       {
         "version": "1.0.6",
