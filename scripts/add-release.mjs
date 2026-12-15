@@ -4,12 +4,15 @@
 // วิธีใช้:
 //   npm run release -- <ไฟล์.apk> --channel uat --version 1.2.0 --notes "แก้บัค A"
 //   npm run release -- <ไฟล์.apk> --channel production --version 1.2.0 --notes "แก้บัค A" --notes "เพิ่ม B"
+//   npm run release -- <ไฟล์.apk> --channel production --version 1.2.0 --notes-file notes.txt
+//
+// notes.txt: 1 บรรทัด = 1 ข้อใน "What's new" (บรรทัดว่างและเครื่องหมาย - หรือ • ข้างหน้าจะถูกตัดออก)
 //
 // --channel ต้องใส่ทุกครั้ง (production หรือ uat) กันการปล่อยไฟล์ผิดช่อง
 // เสร็จแล้ว script จะ commit + push releases.json ให้ หน้าเว็บอัปเดตเองใน ~1 นาที
 // ใส่ --no-push ถ้าอยาก commit เอง
 
-import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -32,6 +35,7 @@ import {
 
 const USAGE = [
   'Usage: npm run release -- <file.apk> --channel uat --version 1.2.0 --notes "What changed"',
+  '       npm run release -- <file.apk> --channel uat --version 1.2.0 --notes-file notes.txt',
   '       --channel: production (or prod), uat',
 ].join('\n')
 
@@ -41,6 +45,7 @@ const { values, positionals } = parseArgs({
     channel: { type: 'string', short: 'c' },
     version: { type: 'string', short: 'v' },
     notes: { type: 'string', short: 'n', multiple: true },
+    'notes-file': { type: 'string', short: 'f' },
     date: { type: 'string' },
     'no-push': { type: 'boolean' },
   },
@@ -67,7 +72,16 @@ if (releases.some((r) => r.version === values.version)) {
 const label = CHANNEL_LABELS[channel]
 const tag = releaseTag(channel, values.version)
 const assetName = `${appSlug(manifest)}${channel === 'uat' ? '-uat' : ''}-${values.version}.apk`
-const notes = values.notes ?? []
+// รวม notes จาก --notes และ --notes-file
+const notes = [...(values.notes ?? [])]
+if (values['notes-file']) {
+  if (!existsSync(values['notes-file'])) fail(`Notes file not found: ${values['notes-file']}`)
+  const lines = readFileSync(values['notes-file'], 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim().replace(/^[-*•]\s*/, '').trim())
+    .filter(Boolean)
+  notes.push(...lines)
+}
 
 try {
   const repo = githubRepo()

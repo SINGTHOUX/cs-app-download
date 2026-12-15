@@ -56,6 +56,17 @@ npm run release -- path/to/app-uat.apk --channel uat --version 1.2.0-rc1 --notes
 # เวอร์ชันใช้งานจริง
 npm run release -- path/to/app-release.apk --channel production --version 1.2.0 \
   --notes "แก้ปัญหาแชตโหลดช้า" --notes "เพิ่มเทมเพลตข้อความ"
+
+# notes หลายข้อ เขียนไว้ในไฟล์
+npm run release -- path/to/app-release.apk --channel production --version 1.2.0 --notes-file notes.txt
+```
+
+ตัวอย่าง `notes.txt` (บรรทัดว่างและเครื่องหมาย `-` `•` ข้างหน้าจะถูกตัดออกให้):
+
+```
+- Attach photos from the camera in chat
+- Faster case list
+- Fixed notifications not showing when the app is closed
 ```
 
 คำสั่งนี้จะ
@@ -67,6 +78,7 @@ npm run release -- path/to/app-release.apk --channel production --version 1.2.0 
 ข้อควรรู้
 - ต้องใส่ `--channel` ทุกครั้ง (`production` หรือย่อว่า `prod`, `uat`) กันการปล่อยไฟล์ผิดช่อง
 - `--version` ใช้ได้เฉพาะตัวอักษร ตัวเลข `.` `-` `+` `_` เช่น `1.2.0`, `1.2.0-rc1`
+- มีหลายข้อใน "What's new" ใส่ `--notes` ซ้ำได้ หรือเขียนในไฟล์แล้วใช้ `--notes-file notes.txt` (1 บรรทัด = 1 ข้อ)
 - ใส่ `--date 2026-12-01` ถ้าต้องการกำหนดวันที่เอง (ไม่ใส่ = วันนี้)
 - ใส่ `--no-push` ถ้าอยาก commit / push เอง
 - ไฟล์ APK แต่ละไฟล์ต้องเล็กกว่า 2 GB (ข้อจำกัดของ GitHub Releases)
