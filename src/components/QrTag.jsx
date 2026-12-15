@@ -3,7 +3,7 @@ import { useState } from 'react'
 import useI18n from '@/hooks/useI18n'
 
 // QR code ในรูปป้ายแขวนกล่องพัสดุ ให้สแกนจากมือถือ
-// targets: [{ id: 'android' | 'ios', url }] ถ้ามีมากกว่า 1 จะมีปุ่มสลับ Android / iPhone
+// targets: [{ id: 'android' | 'ios', url, kind? }] ถ้ามีมากกว่า 1 จะมีปุ่มสลับ Android / iPhone
 function QrTag({ targets, version, stamp, isLocalhost }) {
   const { t } = useI18n()
   const [targetId, setTargetId] = useState(targets[0].id)
@@ -43,7 +43,7 @@ function QrTag({ targets, version, stamp, isLocalhost }) {
       </div>
       <figcaption>
         <strong>{isIos ? t.scanTitleIos : t.scanTitle}</strong>
-        <span>{isIos ? t.scanBodyIos : t.scanBody}</span>
+        <span>{isIos ? (target.kind === 'appstore' ? t.scanBodyIosStore : t.scanBodyIos) : t.scanBody}</span>
       </figcaption>
       {isLocalhost && !isIos && <p className="qr-tag__warn">{t.localhostWarn}</p>}
     </figure>

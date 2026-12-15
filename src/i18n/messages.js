@@ -62,6 +62,22 @@ const en = {
   installOnIphone: 'Install on iPhone',
   installOnIphoneUat: 'Install on iPhone (UAT)',
   viaTestflight: 'Installs with TestFlight',
+  viaAppStore: 'Installs from the App Store',
+  scanBodyIosStore: 'Point the Camera at the code to open the App Store and install the app.',
+  iosStoreSteps: [
+    {
+      title: 'Open the install link',
+      body: 'On your iPhone, tap Install on iPhone, or scan the QR code on your computer screen with the Camera app.',
+    },
+    {
+      title: 'Tap Get',
+      body: 'The App Store opens on the CS App page. Tap Get, or the cloud icon if you had it before. Use Face ID or your Apple Account password if asked.',
+    },
+    {
+      title: 'Open the app',
+      body: 'Open CS App from your home screen. New versions arrive through the App Store like any other app.',
+    },
+  ],
   iphoneBuild: 'iPhone',
   qrTargets: 'Phone type',
   qrAndroid: 'Android',
@@ -150,6 +166,22 @@ const th = {
   installOnIphone: 'ติดตั้งบน iPhone',
   installOnIphoneUat: 'ติดตั้งบน iPhone (UAT)',
   viaTestflight: 'ติดตั้งผ่าน TestFlight',
+  viaAppStore: 'ติดตั้งจาก App Store',
+  scanBodyIosStore: 'เปิดกล้องแล้วส่องที่ QR จะเปิด App Store เพื่อติดตั้งแอป',
+  iosStoreSteps: [
+    {
+      title: 'เปิดลิงก์ติดตั้ง',
+      body: 'บน iPhone กดปุ่ม "ติดตั้งบน iPhone" หรือใช้กล้องสแกน QR จากหน้าจอคอม',
+    },
+    {
+      title: 'กด รับ (Get)',
+      body: 'App Store จะเปิดหน้า CS App ให้กด รับ (Get) หรือรูปก้อนเมฆถ้าเคยติดตั้งแล้ว ถ้าระบบถามให้ใช้ Face ID หรือรหัส Apple Account',
+    },
+    {
+      title: 'เปิดใช้งาน',
+      body: 'เปิด CS App จากหน้าจอหลัก เวอร์ชันใหม่จะอัปเดตผ่าน App Store เหมือนแอปทั่วไป',
+    },
+  ],
   iphoneBuild: 'iPhone',
   qrTargets: 'ประเภทมือถือ',
   qrAndroid: 'Android',

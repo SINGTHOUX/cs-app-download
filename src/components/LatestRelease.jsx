@@ -16,18 +16,18 @@ const PhoneIcon = () => (
 )
 
 // เวอร์ชันล่าสุดของช่องที่เลือก: เลขเวอร์ชัน ปุ่มดาวน์โหลด และ QR
-// ios = ลิงก์ TestFlight ของช่องนี้ (null ถ้ายังไม่ได้ตั้ง)
+// ios = ลิงก์ iPhone ของช่องนี้ { url, version, kind } (null ถ้ายังไม่ได้ตั้ง)
 function LatestRelease({ release, channel, minAndroid, platform, ios }) {
   const { t, locale, localize } = useI18n()
   const isUat = channel.id === 'uat'
   const notes = (release.notes ?? []).map(localize).filter(Boolean)
   const iosLabel = isUat ? t.installOnIphoneUat : t.installOnIphone
 
-  // เปิดจาก iPhone และมีลิงก์ TestFlight: แสดงเฉพาะของ iPhone
+  // เปิดจาก iPhone และมีลิงก์ iPhone: แสดงเฉพาะของ iPhone
   const iphoneMode = platform.isIOS && ios
 
   const qrTargets = [{ id: 'android', url: apkAbsoluteUrl(release.file) }]
-  if (ios) qrTargets.push({ id: 'ios', url: ios.url })
+  if (ios) qrTargets.push({ id: 'ios', url: ios.url, kind: ios.kind })
 
   return (
     <section className={`latest ${platform.isMobile ? 'latest--mobile' : ''}`}>
@@ -42,7 +42,7 @@ function LatestRelease({ release, channel, minAndroid, platform, ios }) {
             <p className="latest__version">{ios.version || release.version}</p>
             <p className="latest__meta">
               <span>{t.iphoneBuild}</span>
-              <span>{t.viaTestflight}</span>
+              <span>{ios.kind === 'appstore' ? t.viaAppStore : t.viaTestflight}</span>
             </p>
             <a className="download-btn" href={ios.url}>
               <PhoneIcon />

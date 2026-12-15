@@ -90,7 +90,7 @@ npm run release -- path/to/app-release.apk --channel production --version 1.2.0 
 
 ---
 
-## iPhone (TestFlight)
+## iPhone (TestFlight / App Store)
 
 iPhone ติดตั้งไฟล์จากเว็บโดยตรงไม่ได้ หน้าเว็บจึงใช้ปุ่มที่ลิงก์ไป **TestFlight public link** (ไม่ต้องกรอกอีเมล)
 
@@ -103,11 +103,25 @@ npm run ios -- --channel uat --remove      # เอาปุ่ม iPhone ขอ
 - เปิดจาก iPhone: เห็นปุ่ม "Install on iPhone" และขั้นตอนติดตั้งแบบ iPhone แทนปุ่มดาวน์โหลด APK
 - เปิดจากคอม: มีปุ่ม iPhone เป็นปุ่มรอง และป้าย QR มีปุ่มสลับ Android / iPhone
 - `--version` ไม่บังคับ (เลขเวอร์ชันที่แสดงบน iPhone) ถ้า build iPhone ใหม่ให้รันคำสั่งเดิมด้วยเลขใหม่ ลิงก์ TestFlight ไม่เปลี่ยน
-- รับลิงก์ App Store (`https://apps.apple.com/...`) ได้ด้วย ถ้าภายหลังเผยแพร่แบบ unlisted
+- รับลิงก์ App Store (`https://apps.apple.com/...`) ได้ด้วย หน้าเว็บจะเปลี่ยนข้อความและขั้นตอนเป็นแบบ App Store ให้เอง
 - build บน TestFlight หมดอายุ 90 วัน ต้องอัปโหลด build ใหม่ก่อนครบ
 
 วิธีสร้าง public link: App Store Connect → แอป → TestFlight → (+) External Testing สร้างกลุ่ม → Add Builds → Submit Review →
 หลังผ่านรีวิว กด Create Public Link → Open to Anyone → Confirm แล้ว copy ลิงก์
+
+### Production แบบไม่หมดอายุ: App Store unlisted
+
+แอปขึ้น App Store แต่ค้นหาไม่เจอ เปิดได้จากลิงก์ตรงเท่านั้น ไม่หมดอายุ ไม่ต้องลง TestFlight อัปเดตผ่าน App Store เหมือนแอปทั่วไป
+
+1. App Store Connect → สร้าง version ใหม่ → ตั้ง Release เป็น **Manually release** (กันแอปขึ้นแบบ public ก่อนได้อนุมัติ)
+2. ใน **App Review Information** ใส่บัญชีทดสอบให้ Apple ล็อกอินได้ และเขียนใน Review Notes ว่า
+   "This app is for Lao Bullion Bank customer service staff only. We are requesting unlisted app distribution."
+3. Submit for Review
+4. เจ้าของบัญชี Apple Developer (Account Holder) ส่งคำขอที่ https://developer.apple.com/contact/request/unlisted-app/
+5. ได้อนุมัติแล้ว Distribution Method จะเป็น Unlisted → กด Release → copy ลิงก์ `https://apps.apple.com/...`
+6. `npm run ios -- --channel production --url https://apps.apple.com/app/... --version "1.0.6"`
+
+ข้อจำกัด: ทุกเวอร์ชันต้องผ่าน App Review (ปกติ 1–3 วัน) และ Apple ไม่รับแอปที่เป็น beta จึงใช้กับ UAT ไม่ได้ UAT ใช้ TestFlight ต่อ
 
 ## ลบเวอร์ชันเก่า
 
@@ -180,7 +194,7 @@ QR code บนหน้าเว็บชี้ไปที่ลิงก์ Gi
 | --- | --- |
 | `npm run dev` | รันในเครื่อง แก้โค้ดแล้วหน้าเว็บอัปเดตทันที |
 | `npm run release -- <apk> --channel uat --version x.y.z` | อัปโหลด APK ขึ้น GitHub Releases + อัปเดตหน้าเว็บ |
-| `npm run ios -- --channel uat --url <TestFlight link>` | ตั้งปุ่มติดตั้งบน iPhone |
+| `npm run ios -- --channel uat --url <TestFlight / App Store link>` | ตั้งปุ่มติดตั้งบน iPhone |
 | `npm run remove -- --channel uat --version x.y.z` | ลบเวอร์ชันที่ระบุ |
 | `npm run prune -- --keep 10` | เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง |
 | `npm run build` | build ไว้ใน `dist/` (GitHub Actions ทำให้เองตอน push) |
@@ -197,7 +211,7 @@ app_hosting/
 ├── scripts/
 │   ├── add-release.mjs     # npm run release
 │   ├── remove-release.mjs  # npm run remove / prune
-│   ├── set-ios.mjs         # npm run ios (ลิงก์ TestFlight)
+│   ├── set-ios.mjs         # npm run ios (ลิงก์ TestFlight / App Store)
 │   └── lib/common.mjs      # ส่วนที่ใช้ร่วมกัน (gh, git, releases.json)
 ├── public/
 │   ├── logo.png            # โลโก้แอป / favicon

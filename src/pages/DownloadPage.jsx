@@ -81,7 +81,7 @@ function DownloadPage() {
         <>
           <LatestRelease release={latest} channel={channel} minAndroid={app.minAndroid} platform={platform} ios={ios} />
           <AppPreview screenshots={app.screenshots} />
-          <InstallSteps key={channel.id} hasIos={Boolean(ios)} defaultTab={platform.isIOS ? 'ios' : 'android'} />
+          <InstallSteps key={channel.id} hasIos={Boolean(ios)} iosKind={ios?.kind} defaultTab={platform.isIOS ? 'ios' : 'android'} />
           <ReleaseHistory releases={older} />
 
           {latest.sha256 && (

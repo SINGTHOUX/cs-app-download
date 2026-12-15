@@ -2,10 +2,12 @@ import { useState } from 'react'
 import useI18n from '@/hooks/useI18n'
 
 // ขั้นตอนติดตั้ง: ถ้ามีลิงก์ iPhone จะมีแท็บ Android / iPhone และเปิดแท็บที่ตรงกับเครื่องให้
-function InstallSteps({ hasIos, defaultTab = 'android' }) {
+// iosKind: 'testflight' | 'appstore' เลือกขั้นตอนของ iPhone ให้ตรงกับลิงก์
+function InstallSteps({ hasIos, iosKind = 'testflight', defaultTab = 'android' }) {
   const { t } = useI18n()
   const [tab, setTab] = useState(hasIos ? defaultTab : 'android')
-  const steps = tab === 'ios' ? t.iosSteps : t.steps
+  const iosSteps = iosKind === 'appstore' ? t.iosStoreSteps : t.iosSteps
+  const steps = tab === 'ios' ? iosSteps : t.steps
 
   return (
     <section className="install" aria-labelledby="install-title">
