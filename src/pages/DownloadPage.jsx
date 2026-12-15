@@ -13,6 +13,7 @@ import usePlatform from '@/hooks/usePlatform'
 import useReleases from '@/hooks/useReleases'
 import { getChannel } from '@/utils/channels'
 import { fileName } from '@/utils/format'
+import { getIos, iosVersions } from '@/utils/ios'
 import './DownloadPage.css'
 
 function DownloadPage() {
@@ -46,6 +47,7 @@ function DownloadPage() {
   const { app } = data
   const channels = data.channels ?? {}
   const [latest, ...older] = channels[channel.id] ?? []
+  const ios = getIos(data, channel.id)
 
   return (
     <main className="page" data-channel={channel.id}>
@@ -59,7 +61,12 @@ function DownloadPage() {
           <p className="masthead__desc">{localize(app.description)}</p>
         </div>
         <LanguageSwitch />
-        <ChannelSwitch value={channel.id} onChange={setChannel} channels={channels} />
+        <ChannelSwitch
+          value={channel.id}
+          onChange={setChannel}
+          channels={channels}
+          versions={platform.isIOS ? iosVersions(data) : undefined}
+        />
       </header>
 
       {!latest ? (
@@ -72,9 +79,9 @@ function DownloadPage() {
         </section>
       ) : (
         <>
-          <LatestRelease release={latest} channel={channel} minAndroid={app.minAndroid} platform={platform} />
+          <LatestRelease release={latest} channel={channel} minAndroid={app.minAndroid} platform={platform} ios={ios} />
           <AppPreview screenshots={app.screenshots} />
-          <InstallSteps />
+          <InstallSteps key={channel.id} hasIos={Boolean(ios)} defaultTab={platform.isIOS ? 'ios' : 'android'} />
           <ReleaseHistory releases={older} />
 
           {latest.sha256 && (

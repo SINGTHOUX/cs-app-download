@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "release": "node scripts/add-release.mjs",
     "remove": "node scripts/remove-release.mjs",
-    "prune": "node scripts/remove-release.mjs"
+    "prune": "node scripts/remove-release.mjs",
+    "ios": "node scripts/set-ios.mjs"
   },
   "dependencies": {
     "@fontsource/bai-jamjuree": "^5.3.1",

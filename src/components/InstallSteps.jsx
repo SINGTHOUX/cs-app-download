@@ -1,13 +1,28 @@
+import { useState } from 'react'
 import useI18n from '@/hooks/useI18n'
 
-function InstallSteps() {
+// ขั้นตอนติดตั้ง: ถ้ามีลิงก์ iPhone จะมีแท็บ Android / iPhone และเปิดแท็บที่ตรงกับเครื่องให้
+function InstallSteps({ hasIos, defaultTab = 'android' }) {
   const { t } = useI18n()
+  const [tab, setTab] = useState(hasIos ? defaultTab : 'android')
+  const steps = tab === 'ios' ? t.iosSteps : t.steps
 
   return (
     <section className="install" aria-labelledby="install-title">
-      <h2 id="install-title">{t.installTitle}</h2>
+      <div className="install__head">
+        <h2 id="install-title">{hasIos ? t.installTitleAll : t.installTitle}</h2>
+        {hasIos && (
+          <div className="install__tabs" role="group" aria-label={t.qrTargets}>
+            {['android', 'ios'].map((id) => (
+              <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
+                {id === 'ios' ? t.qrIphone : t.qrAndroid}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <ol className="install__steps">
-        {t.steps.map((step) => (
+        {steps.map((step) => (
           <li key={step.title}>
             <h3>{step.title}</h3>
             <p>{step.body}</p>

@@ -59,6 +59,34 @@ const en = {
   copy: 'Copy',
   copied: 'Copied',
   iconAlt: (name) => `${name} icon`,
+  installOnIphone: 'Install on iPhone',
+  installOnIphoneUat: 'Install on iPhone (UAT)',
+  viaTestflight: 'Installs with TestFlight',
+  iphoneBuild: 'iPhone',
+  qrTargets: 'Phone type',
+  qrAndroid: 'Android',
+  qrIphone: 'iPhone',
+  scanTitleIos: 'Scan with an iPhone',
+  scanBodyIos: 'Point the Camera at the code to open TestFlight and install the app.',
+  installTitleAll: 'How to install',
+  iosSteps: [
+    {
+      title: 'Open the install link',
+      body: 'On your iPhone, tap Install on iPhone, or scan the QR code on your computer screen with the Camera app.',
+    },
+    {
+      title: 'Get TestFlight (first time only)',
+      body: 'If the page asks for TestFlight, tap View in App Store, then Get. Come back to this page and tap Install on iPhone again.',
+    },
+    {
+      title: 'Accept and install',
+      body: 'In TestFlight, tap Accept, then Install. You don’t need to type an email.',
+    },
+    {
+      title: 'Open and update',
+      body: 'Open CS App from your home screen. When a new version is out, open TestFlight and tap Update.',
+    },
+  ],
 }
 
 const th = {
@@ -119,6 +147,34 @@ const th = {
   copy: 'คัดลอก',
   copied: 'คัดลอกแล้ว',
   iconAlt: (name) => `ไอคอน ${name}`,
+  installOnIphone: 'ติดตั้งบน iPhone',
+  installOnIphoneUat: 'ติดตั้งบน iPhone (UAT)',
+  viaTestflight: 'ติดตั้งผ่าน TestFlight',
+  iphoneBuild: 'iPhone',
+  qrTargets: 'ประเภทมือถือ',
+  qrAndroid: 'Android',
+  qrIphone: 'iPhone',
+  scanTitleIos: 'สแกนด้วย iPhone',
+  scanBodyIos: 'เปิดกล้องแล้วส่องที่ QR จะเปิด TestFlight เพื่อติดตั้งแอป',
+  installTitleAll: 'วิธีติดตั้ง',
+  iosSteps: [
+    {
+      title: 'เปิดลิงก์ติดตั้ง',
+      body: 'บน iPhone กดปุ่ม "ติดตั้งบน iPhone" หรือใช้กล้องสแกน QR จากหน้าจอคอม',
+    },
+    {
+      title: 'ลง TestFlight (ครั้งแรกครั้งเดียว)',
+      body: 'ถ้าหน้าเว็บให้ลง TestFlight กด View in App Store แล้วกด Get จากนั้นกลับมาหน้านี้แล้วกด "ติดตั้งบน iPhone" อีกครั้ง',
+    },
+    {
+      title: 'กด Accept แล้ว Install',
+      body: 'ในแอป TestFlight กด Accept แล้วกด Install ไม่ต้องกรอกอีเมล',
+    },
+    {
+      title: 'เปิดใช้งานและอัปเดต',
+      body: 'เปิด CS App จากหน้าจอหลัก เมื่อมีเวอร์ชันใหม่ ให้เปิด TestFlight แล้วกด Update',
+    },
+  ],
 }
 
 export const MESSAGES = { en, th }

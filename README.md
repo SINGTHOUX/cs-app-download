@@ -90,6 +90,25 @@ npm run release -- path/to/app-release.apk --channel production --version 1.2.0 
 
 ---
 
+## iPhone (TestFlight)
+
+iPhone ติดตั้งไฟล์จากเว็บโดยตรงไม่ได้ หน้าเว็บจึงใช้ปุ่มที่ลิงก์ไป **TestFlight public link** (ไม่ต้องกรอกอีเมล)
+
+```bash
+npm run ios -- --channel uat --url https://testflight.apple.com/join/AbCd1234 --version "1.0.6 (41)"
+npm run ios -- --channel production --url https://testflight.apple.com/join/XyZ98765 --version "1.0.6 (41)"
+npm run ios -- --channel uat --remove      # เอาปุ่ม iPhone ของช่องนี้ออก
+```
+
+- เปิดจาก iPhone: เห็นปุ่ม "Install on iPhone" และขั้นตอนติดตั้งแบบ iPhone แทนปุ่มดาวน์โหลด APK
+- เปิดจากคอม: มีปุ่ม iPhone เป็นปุ่มรอง และป้าย QR มีปุ่มสลับ Android / iPhone
+- `--version` ไม่บังคับ (เลขเวอร์ชันที่แสดงบน iPhone) ถ้า build iPhone ใหม่ให้รันคำสั่งเดิมด้วยเลขใหม่ ลิงก์ TestFlight ไม่เปลี่ยน
+- รับลิงก์ App Store (`https://apps.apple.com/...`) ได้ด้วย ถ้าภายหลังเผยแพร่แบบ unlisted
+- build บน TestFlight หมดอายุ 90 วัน ต้องอัปโหลด build ใหม่ก่อนครบ
+
+วิธีสร้าง public link: App Store Connect → แอป → TestFlight → (+) External Testing สร้างกลุ่ม → Add Builds → Submit Review →
+หลังผ่านรีวิว กด Create Public Link → Open to Anyone → Confirm แล้ว copy ลิงก์
+
 ## ลบเวอร์ชันเก่า
 
 ```bash
@@ -161,6 +180,7 @@ QR code บนหน้าเว็บชี้ไปที่ลิงก์ Gi
 | --- | --- |
 | `npm run dev` | รันในเครื่อง แก้โค้ดแล้วหน้าเว็บอัปเดตทันที |
 | `npm run release -- <apk> --channel uat --version x.y.z` | อัปโหลด APK ขึ้น GitHub Releases + อัปเดตหน้าเว็บ |
+| `npm run ios -- --channel uat --url <TestFlight link>` | ตั้งปุ่มติดตั้งบน iPhone |
 | `npm run remove -- --channel uat --version x.y.z` | ลบเวอร์ชันที่ระบุ |
 | `npm run prune -- --keep 10` | เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง |
 | `npm run build` | build ไว้ใน `dist/` (GitHub Actions ทำให้เองตอน push) |
@@ -177,6 +197,7 @@ app_hosting/
 ├── scripts/
 │   ├── add-release.mjs     # npm run release
 │   ├── remove-release.mjs  # npm run remove / prune
+│   ├── set-ios.mjs         # npm run ios (ลิงก์ TestFlight)
 │   └── lib/common.mjs      # ส่วนที่ใช้ร่วมกัน (gh, git, releases.json)
 ├── public/
 │   ├── logo.png            # โลโก้แอป / favicon
