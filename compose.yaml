@@ -1,0 +1,15 @@
+# เปิด:  docker compose up -d --build   → http://localhost:8080
+# ปิด:   docker compose down            (ข้อมูลใน storage/ ยังอยู่)
+# เปลี่ยนพอร์ต:  PORT=9000 docker compose up -d
+services:
+  cs-app:
+    build: .
+    image: cs-app-download
+    init: true
+    restart: unless-stopped
+    # Linux: ตั้ง APP_USER="$(id -u):$(id -g)" ให้ container อ่านไฟล์ใน storage/ ได้
+    user: ${APP_USER:-node}
+    ports:
+      - '${PORT:-8080}:8080'
+    volumes:
+      - ./storage:/app/storage

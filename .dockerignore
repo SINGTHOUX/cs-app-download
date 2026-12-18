@@ -1,0 +1,15 @@
+# ห้ามเอา APK, รหัสผ่าน และที่อยู่ server เข้าไปใน image
+storage
+**/*.apk
+.server.json
+
+.git
+.github
+node_modules
+dist
+Claude outputs
+*.md
+notes.txt
+Dockerfile
+compose.yaml
+.dockerignore

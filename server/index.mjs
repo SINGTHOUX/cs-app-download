@@ -239,7 +239,8 @@ server.on('error', (error) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`\nCS App download page is running\n  Local:   http://localhost:${PORT}/`)
-  if (HOST === '0.0.0.0') {
+  // ใน Docker จะเห็นแต่ IP ภายในของ container ซึ่งเครื่องอื่นเปิดไม่ได้ จึงไม่แสดง
+  if (HOST === '0.0.0.0' && !existsSync('/.dockerenv')) {
     for (const net of Object.values(networkInterfaces()).flat()) {
       if (net.family === 'IPv4' && !net.internal) console.log(`  Network: http://${net.address}:${PORT}/`)
     }

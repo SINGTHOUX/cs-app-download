@@ -134,7 +134,30 @@ npm run ios -- --channel uat --remove      # เอาปุ่ม iPhone ขอ
 APK, รายการเวอร์ชัน และรหัสผ่านอยู่ในโฟลเดอร์ `storage/` บน server (ไม่ขึ้น git) จึงไม่หายตอนอัปเดตโค้ดเว็บ
 ให้สำรองข้อมูลโฟลเดอร์นี้ไว้ด้วย
 
-### ติดตั้งครั้งแรก (ต้องมี Node.js 22.12 ขึ้นไป)
+### ทดสอบในเครื่องด้วย Docker (ยังไม่มี server)
+
+ต้องเปิด Docker Desktop ไว้ก่อน
+
+```bash
+docker compose up -d --build     # http://localhost:8080
+docker compose logs -f           # ดูว่าใครโหลด หรือใส่รหัสผิด
+docker compose down              # ปิด (APK และรหัสผ่านใน storage/ ยังอยู่)
+```
+
+- เพิ่ม APK / สร้างรหัส: รัน `npm run manage` ในเครื่องตามปกติ เลือก server เป็น "On this computer" มีผลทันที ไม่ต้อง restart
+- เปิดจากมือถือใน Wi-Fi เดียวกัน: `http://<IP ของเครื่อง>:8080` (ดู IP บน Mac: `ipconfig getifaddr en0`)
+- เปลี่ยนพอร์ต: `PORT=9000 docker compose up -d`
+- แก้โค้ดเว็บแล้วต้องรัน `docker compose up -d --build` ใหม่
+- ใน Docker Desktop server อาจเห็นทุกเครื่องเป็น IP เดียวกัน ถ้ามีคนใส่รหัสผิดครบ 10 ครั้ง ทุกคนจะต้องรอ (`docker compose restart` เพื่อเริ่มนับใหม่)
+
+เมื่อมี server แล้วใช้ไฟล์ชุดเดียวกันได้เลย บน Linux ให้ container ใช้ user เดียวกับเจ้าของโฟลเดอร์ `storage/`:
+
+```bash
+mkdir -p storage
+APP_USER="$(id -u):$(id -g)" docker compose up -d --build
+```
+
+### ติดตั้งบน server แบบไม่ใช้ Docker (ต้องมี Node.js 22.12 ขึ้นไป)
 
 คัดลอกโปรเจกต์ไปไว้บน server แล้วรันในโฟลเดอร์นั้น
 
@@ -298,6 +321,7 @@ QR code บนหน้าเว็บชี้ไปที่ลิงก์ Gi
 | `npm run prune -- --keep 10` | เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง |
 | `npm run build` | build ไว้ใน `dist/` (GitHub Actions ทำให้เองตอน push) |
 | `npm run manage` | ถาม-ตอบ: อัปโหลด APK ขึ้น internal server และสร้างรหัสผ่าน |
+| `docker compose up -d --build` | รันเว็บแบบใส่รหัสผ่านใน Docker |
 | `npm start` | รันเว็บบน internal server (ต้อง build ก่อน) |
 | `npm run password -- --channel uat --label "QA"` | สร้างรหัสผ่านสำหรับโหลดบน internal server |
 | `npm run lint` | ตรวจโค้ดด้วย oxlint |
@@ -308,6 +332,8 @@ QR code บนหน้าเว็บชี้ไปที่ลิงก์ Gi
 app_hosting/
 ├── .github/workflows/
 │   └── deploy.yml          # build + deploy ขึ้น GitHub Pages เมื่อ push เข้า main
+├── Dockerfile              # image ของเว็บแบบใส่รหัสผ่าน
+├── compose.yaml            # docker compose up (พอร์ต + โฟลเดอร์ storage/)
 ├── index.html
 ├── vite.config.js          # ตั้งค่า Vite (base path สำหรับ GitHub Pages, alias @)
 ├── scripts/
