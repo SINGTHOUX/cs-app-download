@@ -167,7 +167,21 @@ sudo systemctl enable --now cs-app
 journalctl -u cs-app -f   # ดูว่าใครโหลด หรือใส่รหัสผิด
 ```
 
-### เพิ่ม APK เวอร์ชันใหม่
+### วิธีง่าย: `npm run manage`
+
+```bash
+npm run manage
+```
+
+ถามทีละข้อ (ไฟล์ APK, ช่อง, เวอร์ชัน, What's new, ชื่อเจ้าของรหัส) แล้วแสดงคำสั่งให้ดูก่อนรัน
+เลือกได้ว่าจะอัปโหลด APK, สร้างรหัสผ่าน หรือทำทั้งสองอย่าง
+
+- ครั้งแรกจะถามว่า server คือเครื่องนี้ หรือเครื่องอื่นผ่าน SSH (เปลี่ยนทีหลัง: `npm run manage -- --setup`)
+- แบบ SSH รันจากเครื่องตัวเองได้ ไม่ต้องล็อกอินเข้า server เอง ต้องติดตั้งโปรเจกต์บน server (Linux) ไว้ก่อน
+- user ที่ใช้ SSH ต้องเป็น user เดียวกับที่รันเว็บ (`User=` ใน systemd) ไม่อย่างนั้นเว็บจะอ่านไฟล์รหัสผ่านไม่ได้
+- ตอบ `n` ตอนท้าย ถ้าอยาก copy คำสั่งไปรันเอง
+
+### เพิ่ม APK ด้วยคำสั่งเอง
 
 ส่งไฟล์ APK ไปที่ server แล้วรันคำสั่งเดิมบน server โดยเติม `--internal` ไม่ต้อง build หรือ restart
 
@@ -177,7 +191,7 @@ npm run release -- cs-app.apk --channel uat --version 1.0.7 --notes "แก้�
 
 `remove`, `prune` และ `ios` ใช้ `--internal` ได้เหมือนกัน
 
-### สร้างรหัสผ่าน (รันบน server)
+### สร้างรหัสผ่านด้วยคำสั่งเอง (รันบน server)
 
 ```bash
 npm run password -- --channel uat --label "QA team"
@@ -283,6 +297,7 @@ QR code บนหน้าเว็บชี้ไปที่ลิงก์ Gi
 | `npm run remove -- --channel uat --version x.y.z` | ลบเวอร์ชันที่ระบุ |
 | `npm run prune -- --keep 10` | เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง |
 | `npm run build` | build ไว้ใน `dist/` (GitHub Actions ทำให้เองตอน push) |
+| `npm run manage` | ถาม-ตอบ: อัปโหลด APK ขึ้น internal server และสร้างรหัสผ่าน |
 | `npm start` | รันเว็บบน internal server (ต้อง build ก่อน) |
 | `npm run password -- --channel uat --label "QA"` | สร้างรหัสผ่านสำหรับโหลดบน internal server |
 | `npm run lint` | ตรวจโค้ดด้วย oxlint |
@@ -299,6 +314,7 @@ app_hosting/
 │   ├── add-release.mjs     # npm run release
 │   ├── remove-release.mjs  # npm run remove / prune
 │   ├── set-ios.mjs         # npm run ios (ลิงก์ TestFlight / App Store)
+│   ├── manage.mjs          # npm run manage (ถาม-ตอบ: อัปโหลด APK + สร้างรหัส)
 │   ├── password.mjs        # npm run password (รหัสผ่านสำหรับโหลด)
 │   └── lib/common.mjs      # ส่วนที่ใช้ร่วมกัน (gh, git, releases.json)
 ├── server/                 # เว็บเซิร์ฟเวอร์ของ internal server

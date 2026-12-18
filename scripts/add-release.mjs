@@ -20,6 +20,7 @@ import { basename, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   CHANNEL_LABELS,
+  VERSION_PATTERN,
   apkDir,
   appSlug,
   assetUrl,
@@ -64,7 +65,7 @@ if (!values.channel) fail('Missing --channel (production or uat)', USAGE)
 const channel = parseChannel(values.channel)
 if (!channel) fail(`Unknown channel "${values.channel}"`, USAGE)
 if (!values.version) fail('Missing --version', USAGE)
-if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]*$/.test(values.version)) {
+if (!VERSION_PATTERN.test(values.version)) {
   fail('--version may only contain letters, numbers, dots, dashes, plus and underscore (e.g. 1.2.0 or 1.2.0-rc1)')
 }
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 export const CHANNELS = ['production', 'uat']
 export const CHANNEL_LABELS = { production: 'Production', uat: 'UAT' }
+export const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+_-]*$/
 const ALIASES = { prod: 'production', production: 'production', uat: 'uat' }
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')

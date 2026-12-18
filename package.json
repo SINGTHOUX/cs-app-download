@@ -13,7 +13,8 @@
     "remove": "node scripts/remove-release.mjs",
     "prune": "node scripts/remove-release.mjs",
     "ios": "node scripts/set-ios.mjs",
-    "password": "node scripts/password.mjs"
+    "password": "node scripts/password.mjs",
+    "manage": "node scripts/manage.mjs"
   },
   "dependencies": {
     "@fontsource/bai-jamjuree": "^5.3.1",
