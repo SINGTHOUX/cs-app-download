@@ -1,11 +1,13 @@
 // ลิงก์ติดตั้งบน iPhone (TestFlight หรือ App Store) ของแต่ละช่อง จาก releases.json
-//   คืนค่า { url, version?, kind }
+//   คืนค่า { url, version?, kind } หรือ { locked: true, version?, kind } บน internal server
+//   (locked = server ซ่อนลิงก์ไว้ ต้องใส่รหัสผ่านก่อนถึงจะได้)
 //   "ios": { "uat": { "url": "https://testflight.apple.com/join/...", "version": "1.0.6 (41)" } }
 // ตั้งค่าด้วย: npm run ios -- --channel uat --url <ลิงก์> --version "1.0.6 (41)"
 export function getIos(data, channelId) {
   const entry = data?.ios?.[channelId]
   if (!entry) return null
   const value = typeof entry === 'string' ? { url: entry } : entry
+  if (value.locked) return value
   if (!/^https:\/\//i.test(value.url ?? '')) return null
   return { ...value, kind: iosKind(value.url) }
 }

@@ -651,6 +651,7 @@ button.history__link {
   color: var(--ink);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 

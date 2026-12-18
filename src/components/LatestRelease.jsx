@@ -1,4 +1,5 @@
 import DownloadButton from '@/components/DownloadButton'
+import IosButton from '@/components/IosButton'
 import QrTag from '@/components/QrTag'
 import useI18n from '@/hooks/useI18n'
 import { apkAbsoluteUrl, formatBytes, formatDate, isAbsoluteUrl, pageUrl } from '@/utils/format'
@@ -17,7 +18,7 @@ const PhoneIcon = () => (
 )
 
 // เวอร์ชันล่าสุดของช่องที่เลือก: เลขเวอร์ชัน ปุ่มดาวน์โหลด และ QR
-// ios = ลิงก์ iPhone ของช่องนี้ { url, version, kind } (null ถ้ายังไม่ได้ตั้ง)
+// ios = ลิงก์ iPhone ของช่องนี้ จาก getIos() (null ถ้ายังไม่ได้ตั้ง)
 function LatestRelease({ release, channel, minAndroid, platform, ios }) {
   const { t, locale, localize } = useI18n()
   const isUat = channel.id === 'uat'
@@ -31,7 +32,7 @@ function LatestRelease({ release, channel, minAndroid, platform, ios }) {
   const qrTargets = [
     { id: 'android', url: release.locked ? pageUrl(channel.id) : apkAbsoluteUrl(release.file), locked: release.locked },
   ]
-  if (ios) qrTargets.push({ id: 'ios', url: ios.url, kind: ios.kind })
+  if (ios) qrTargets.push({ id: 'ios', url: ios.locked ? pageUrl(channel.id) : ios.url, kind: ios.kind, locked: ios.locked })
 
   return (
     <section className={`latest ${platform.isMobile ? 'latest--mobile' : ''}`}>
@@ -48,10 +49,10 @@ function LatestRelease({ release, channel, minAndroid, platform, ios }) {
               <span>{t.iphoneBuild}</span>
               <span>{ios.kind === 'appstore' ? t.viaAppStore : t.viaTestflight}</span>
             </p>
-            <a className="download-btn" href={ios.url}>
+            <IosButton className="download-btn" ios={ios} channel={channel}>
               <PhoneIcon />
               {iosLabel}
-            </a>
+            </IosButton>
           </>
         ) : (
           <>
@@ -71,10 +72,10 @@ function LatestRelease({ release, channel, minAndroid, platform, ios }) {
               </DownloadButton>
               {/* บนคอมแสดงปุ่ม iPhone เป็นปุ่มรอง (บน Android ไม่ต้องแสดง) */}
               {ios && !platform.isMobile && (
-                <a className="download-btn download-btn--secondary" href={ios.url} target="_blank" rel="noreferrer">
+                <IosButton className="download-btn download-btn--secondary" ios={ios} channel={channel} newTab>
                   <PhoneIcon />
                   {iosLabel}
-                </a>
+                </IosButton>
               )}
             </div>
           </>

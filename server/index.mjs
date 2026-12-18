@@ -84,11 +84,35 @@ async function readBody(req, limit = 2048) {
   }
 }
 
-// ---------- ตรวจรหัส → ออกลิงก์โหลดชั่วคราว ----------
+const loadManifest = () => JSON.parse(readFileSync(storageManifestPath, 'utf8'))
+
+// ลิงก์ TestFlight / App Store ของช่องนี้ (null ถ้ายังไม่ได้ตั้ง)
+function iosUrl(manifest, channel) {
+  const entry = manifest.ios?.[channel]
+  const url = typeof entry === 'string' ? entry : entry?.url
+  return /^https:\/\//i.test(url ?? '') ? url : null
+}
+
+// releases.json ที่ส่งให้หน้าเว็บ: ซ่อนลิงก์ iPhone ไว้ จะได้ก็ต่อเมื่อใส่รหัสถูก
+function publicManifest() {
+  const manifest = loadManifest()
+  const ios = {}
+  for (const channel of CHANNELS) {
+    const url = iosUrl(manifest, channel)
+    if (!url) continue
+    const kind = /^https:\/\/apps\.apple\.com\//i.test(url) ? 'appstore' : 'testflight'
+    ios[channel] = { locked: true, kind, version: manifest.ios[channel].version }
+  }
+  return { ...manifest, ios }
+}
+
+// ---------- ตรวจรหัส → ออกลิงก์โหลดชั่วคราว (Android) หรือลิงก์ TestFlight (iPhone) ----------
 
 async function checkPassword(req, res) {
   const body = await readBody(req)
-  const { channel, version, password } = body ?? {}
+  const { channel, platform, password } = body ?? {}
+  const isIos = platform === 'ios'
+  const version = isIos ? 'iPhone' : body?.version
   if (!CHANNELS.includes(channel) || typeof version !== 'string' || typeof password !== 'string') {
     return sendJson(res, 400, { error: 'bad_request' })
   }
@@ -118,7 +142,14 @@ async function checkPassword(req, res) {
     return sendJson(res, 403, { error: 'expired' })
   }
 
-  const manifest = JSON.parse(readFileSync(storageManifestPath, 'utf8'))
+  const manifest = loadManifest()
+  if (isIos) {
+    const url = iosUrl(manifest, channel)
+    if (!url) return sendJson(res, 404, { error: 'not_found' })
+    log('ALLOWED', ip, channel, version, `"${match.label}"`)
+    return sendJson(res, 200, { url })
+  }
+
   const release = manifest.channels?.[channel]?.find((r) => r.version === version)
   const path = release && resolve(apkRoot, release.file)
   if (!path?.startsWith(apkRoot + sep) || !existsSync(path)) return sendJson(res, 404, { error: 'not_found' })
@@ -209,7 +240,7 @@ async function handle(req, res) {
   if (ticket) return sendApk(req, res, ticket[1])
 
   if (pathname === '/apk/releases.json') {
-    return sendJson(res, 200, JSON.parse(readFileSync(storageManifestPath, 'utf8')))
+    return sendJson(res, 200, publicManifest())
   }
   // ห้ามโหลดไฟล์ APK ตรง ๆ ไม่ว่าจะอยู่โฟลเดอร์ไหน
   if (/^\/+apk(\/|$)/i.test(pathname) || /\.apk$/i.test(pathname)) return sendText(res, 404, 'Not found')

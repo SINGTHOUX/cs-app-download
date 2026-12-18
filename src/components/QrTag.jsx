@@ -3,12 +3,16 @@ import { useState } from 'react'
 import useI18n from '@/hooks/useI18n'
 
 // QR code ในรูปป้ายแขวนกล่องพัสดุ ให้สแกนจากมือถือ
-// targets: [{ id: 'android' | 'ios', url, kind? }] ถ้ามีมากกว่า 1 จะมีปุ่มสลับ Android / iPhone
+// targets: [{ id: 'android' | 'ios', url, kind?, locked? }] ถ้ามีมากกว่า 1 จะมีปุ่มสลับ Android / iPhone
 function QrTag({ targets, version, stamp, isLocalhost }) {
   const { t } = useI18n()
   const [targetId, setTargetId] = useState(targets[0].id)
   const target = targets.find((x) => x.id === targetId) ?? targets[0]
   const isIos = target.id === 'ios'
+
+  let body = isIos ? t.scanBodyIos : t.scanBody
+  if (target.locked) body = isIos ? t.scanBodyIosLocked : t.scanBodyLocked
+  else if (target.kind === 'appstore') body = t.scanBodyIosStore
 
   return (
     <figure className="qr-tag">
@@ -43,9 +47,9 @@ function QrTag({ targets, version, stamp, isLocalhost }) {
       </div>
       <figcaption>
         <strong>{isIos ? t.scanTitleIos : t.scanTitle}</strong>
-        <span>{isIos ? (target.kind === 'appstore' ? t.scanBodyIosStore : t.scanBodyIos) : target.locked ? t.scanBodyLocked : t.scanBody}</span>
+        <span>{body}</span>
       </figcaption>
-      {isLocalhost && !isIos && <p className="qr-tag__warn">{t.localhostWarn}</p>}
+      {isLocalhost && (!isIos || target.locked) && <p className="qr-tag__warn">{t.localhostWarn}</p>}
     </figure>
   )
 }
