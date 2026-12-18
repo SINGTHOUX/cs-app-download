@@ -123,6 +123,91 @@ npm run ios -- --channel uat --remove      # เอาปุ่ม iPhone ขอ
 
 ข้อจำกัด: ทุกเวอร์ชันต้องผ่าน App Review (ปกติ 1–3 วัน) และ Apple ไม่รับแอปที่เป็น beta จึงใช้กับ UAT ไม่ได้ UAT ใช้ TestFlight ต่อ
 
+## Internal server: ใส่รหัสผ่านก่อนโหลด
+
+ใช้แทน GitHub Pages เมื่ออยากให้โหลดได้เฉพาะคนที่มีรหัส
+
+```
+กด Download → ใส่รหัสผ่าน → server ตรวจ → ถูก: เริ่มโหลด / ผิด: โหลดไม่ได้
+```
+
+APK, รายการเวอร์ชัน และรหัสผ่านอยู่ในโฟลเดอร์ `storage/` บน server (ไม่ขึ้น git) จึงไม่หายตอนอัปเดตโค้ดเว็บ
+ให้สำรองข้อมูลโฟลเดอร์นี้ไว้ด้วย
+
+### ติดตั้งครั้งแรก (ต้องมี Node.js 22.12 ขึ้นไป)
+
+คัดลอกโปรเจกต์ไปไว้บน server แล้วรันในโฟลเดอร์นั้น
+
+```bash
+npm ci
+npm run build
+npm start                 # http://<IP ของ server>:8080  (เปลี่ยนพอร์ต: PORT=9000 npm start)
+```
+
+ให้รันเองหลัง restart เครื่อง (Linux) สร้าง `/etc/systemd/system/cs-app.service` โดยแก้ `User`, `WorkingDirectory` และ path ของ node (`which node`)
+
+```ini
+[Unit]
+Description=CS App download page
+After=network.target
+
+[Service]
+User=csapp
+WorkingDirectory=/opt/cs-app
+ExecStart=/usr/bin/node server/index.mjs
+Environment=PORT=8080
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl enable --now cs-app
+journalctl -u cs-app -f   # ดูว่าใครโหลด หรือใส่รหัสผิด
+```
+
+### เพิ่ม APK เวอร์ชันใหม่
+
+ส่งไฟล์ APK ไปที่ server แล้วรันคำสั่งเดิมบน server โดยเติม `--internal` ไม่ต้อง build หรือ restart
+
+```bash
+npm run release -- cs-app.apk --channel uat --version 1.0.7 --notes "แก้บัค A" --internal
+```
+
+`remove`, `prune` และ `ios` ใช้ `--internal` ได้เหมือนกัน
+
+### สร้างรหัสผ่าน (รันบน server)
+
+```bash
+npm run password -- --channel uat --label "QA team"
+npm run password -- --channel production --label "Branch A" --days 30   # หมดอายุใน 30 วัน
+npm run password -- --channel all --label "IT"                          # ใช้ได้ทั้งสองช่อง
+npm run password -- --list
+npm run password -- --revoke a1b2c3                                     # ยกเลิกด้วย id
+```
+
+- รหัสแสดงครั้งเดียวตอนสร้าง ถ้าลืมให้ยกเลิกแล้วสร้างใหม่
+- รหัสเดียวใช้ซ้ำได้จนกว่าจะหมดอายุหรือถูกยกเลิก แยกรหัสตามทีมจะได้ยกเลิกทีละทีมได้
+- ใส่ผิดเกิน 10 ครั้งใน 10 นาที เครื่องนั้น (IP) ต้องรอก่อนลองใหม่
+
+### ควรใช้ HTTPS
+
+ถ้าเปิดด้วย `http://` คนในเครือข่ายเดียวกันอาจดักรหัสได้ ให้วาง nginx ไว้ข้างหน้า แล้วตั้ง `HOST=127.0.0.1` และ `TRUST_PROXY=1` ให้ตัวเว็บ
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+### ก่อนเลิกใช้ GitHub
+
+APK บน GitHub Releases ยังโหลดได้โดยไม่ต้องใส่รหัส เมื่อ internal server พร้อมแล้วให้ลบ release เก่าและปิด GitHub Pages
+
+---
+
 ## ลบเวอร์ชันเก่า
 
 ```bash
@@ -198,6 +283,8 @@ QR code บนหน้าเว็บชี้ไปที่ลิงก์ Gi
 | `npm run remove -- --channel uat --version x.y.z` | ลบเวอร์ชันที่ระบุ |
 | `npm run prune -- --keep 10` | เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง |
 | `npm run build` | build ไว้ใน `dist/` (GitHub Actions ทำให้เองตอน push) |
+| `npm start` | รันเว็บบน internal server (ต้อง build ก่อน) |
+| `npm run password -- --channel uat --label "QA"` | สร้างรหัสผ่านสำหรับโหลดบน internal server |
 | `npm run lint` | ตรวจโค้ดด้วย oxlint |
 
 ## โครงสร้างโปรเจกต์
@@ -212,7 +299,12 @@ app_hosting/
 │   ├── add-release.mjs     # npm run release
 │   ├── remove-release.mjs  # npm run remove / prune
 │   ├── set-ios.mjs         # npm run ios (ลิงก์ TestFlight / App Store)
+│   ├── password.mjs        # npm run password (รหัสผ่านสำหรับโหลด)
 │   └── lib/common.mjs      # ส่วนที่ใช้ร่วมกัน (gh, git, releases.json)
+├── server/                 # เว็บเซิร์ฟเวอร์ของ internal server
+│   ├── index.mjs           # npm start: แสดงหน้าเว็บ ตรวจรหัส ส่งไฟล์ APK
+│   └── passwords.mjs       # สร้าง / ตรวจ / ยกเลิกรหัสผ่าน
+├── storage/                # APK + รายการเวอร์ชัน + รหัสผ่าน (มีเฉพาะบน server ไม่ขึ้น git)
 ├── public/
 │   ├── logo.png            # โลโก้แอป / favicon
 │   ├── screenshots/        # ภาพหน้าจอแอปสำหรับส่วน App preview
@@ -234,6 +326,8 @@ app_hosting/
     │   ├── ChannelSwitch.jsx  # ปุ่มสลับ Production / UAT
     │   ├── LanguageSwitch.jsx # ปุ่มสลับ EN / TH
     │   ├── LatestRelease.jsx  # เวอร์ชันล่าสุด + ปุ่มดาวน์โหลด
+    │   ├── DownloadButton.jsx # ปุ่มโหลด (ถามรหัสถ้าไฟล์ต้องใช้รหัส)
+    │   ├── PasswordDialog.jsx # หน้าต่างใส่รหัสผ่าน
     │   ├── QrTag.jsx          # QR code สำหรับสแกนจากคอม
     │   ├── InstallSteps.jsx   # ขั้นตอนติดตั้ง
     │   ├── ReleaseHistory.jsx # เวอร์ชันก่อนหน้า

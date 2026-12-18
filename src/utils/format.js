@@ -32,6 +32,13 @@ export function apkAbsoluteUrl(file) {
   return new URL(apkPath(file), window.location.origin).href
 }
 
+// URL ของหน้านี้ในช่องที่เลือก ใช้ทำ QR เมื่อต้องใส่รหัสก่อนโหลด
+export function pageUrl(channelId) {
+  const url = new URL(import.meta.env.BASE_URL, window.location.origin)
+  url.searchParams.set('channel', channelId)
+  return url.href
+}
+
 // ชื่อไฟล์จาก path หรือ URL
 export function fileName(file) {
   return file.split('/').pop()

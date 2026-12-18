@@ -11,9 +11,10 @@
 // --dry-run  ดูว่าจะลบอะไรโดยยังไม่ลบจริง
 // --yes      ข้ามการถามยืนยัน
 // --no-push  ไม่ต้อง commit + push releases.json ให้
+// --internal ลบจาก storage/ ของ internal server แทน GitHub
 
 import { existsSync, unlinkSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { parseArgs } from 'node:util'
 import {
@@ -27,6 +28,7 @@ import {
   loadManifest,
   mb,
   parseChannel,
+  root,
   saveManifest,
 } from './lib/common.mjs'
 
@@ -44,6 +46,7 @@ const { values } = parseArgs({
     'dry-run': { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' },
     'no-push': { type: 'boolean' },
+    internal: { type: 'boolean' },
   },
 })
 
@@ -82,7 +85,7 @@ if (targets.length === 0) {
   process.exit(0)
 }
 
-const where = (release) => (release.tag ? `GitHub release ${release.tag}` : `public/apk/${release.file}`)
+const where = (release) => (release.tag ? `GitHub release ${release.tag}` : relative(root, join(apkDir, release.file)))
 const totalBytes = targets.reduce((sum, t) => sum + (t.release.size ?? 0), 0)
 
 console.log(`\nThese ${targets.length} version(s) will be removed (${mb(totalBytes)}):\n`)

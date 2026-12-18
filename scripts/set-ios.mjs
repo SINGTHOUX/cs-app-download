@@ -7,6 +7,7 @@
 //
 // --version ไม่บังคับ: เลขเวอร์ชันที่แสดงบน iPhone (ไม่ใส่ = ใช้เลขเวอร์ชันของ APK ล่าสุด)
 // เสร็จแล้ว commit + push releases.json ให้ (ใส่ --no-push ถ้าจะทำเอง)
+// ใส่ --internal เมื่อรันบน internal server
 
 import { parseArgs } from 'node:util'
 import { CHANNEL_LABELS, commitAndPush, fail, loadManifest, parseChannel, saveManifest } from './lib/common.mjs'
@@ -24,6 +25,7 @@ const { values } = parseArgs({
     version: { type: 'string', short: 'v' },
     remove: { type: 'boolean' },
     'no-push': { type: 'boolean' },
+    internal: { type: 'boolean' },
   },
 })
 

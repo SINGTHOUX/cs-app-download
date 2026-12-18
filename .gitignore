@@ -27,5 +27,8 @@ dist-ssr
 public/apk/**/*.apk
 *.apk
 
+# ข้อมูลบน internal server: APK, releases.json, รหัสผ่าน (ห้ามขึ้น git เพราะ repo เป็น Public)
+/storage/
+
 # ไฟล์ภาพตัวอย่างที่ Claude ส่งให้
 Claude outputs/

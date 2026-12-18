@@ -43,7 +43,7 @@ function QrTag({ targets, version, stamp, isLocalhost }) {
       </div>
       <figcaption>
         <strong>{isIos ? t.scanTitleIos : t.scanTitle}</strong>
-        <span>{isIos ? (target.kind === 'appstore' ? t.scanBodyIosStore : t.scanBodyIos) : t.scanBody}</span>
+        <span>{isIos ? (target.kind === 'appstore' ? t.scanBodyIosStore : t.scanBodyIos) : target.locked ? t.scanBodyLocked : t.scanBody}</span>
       </figcaption>
       {isLocalhost && !isIos && <p className="qr-tag__warn">{t.localhostWarn}</p>}
     </figure>

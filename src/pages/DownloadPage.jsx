@@ -75,6 +75,7 @@ function DownloadPage() {
           <p>{t.emptyBody}</p>
           <pre>
             npm run release -- path/to/app.apk --channel {channel.id} --version 1.0.0 --notes "{t.emptyNotes}"
+            {data.internal && ' --internal'}
           </pre>
         </section>
       ) : (
@@ -82,7 +83,7 @@ function DownloadPage() {
           <LatestRelease release={latest} channel={channel} minAndroid={app.minAndroid} platform={platform} ios={ios} />
           <AppPreview screenshots={app.screenshots} />
           <InstallSteps key={channel.id} hasIos={Boolean(ios)} iosKind={ios?.kind} defaultTab={platform.isIOS ? 'ios' : 'android'} />
-          <ReleaseHistory releases={older} />
+          <ReleaseHistory releases={older} channel={channel} />
 
           {latest.sha256 && (
             <footer className="footer">

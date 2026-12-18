@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "start": "node server/index.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "release": "node scripts/add-release.mjs",
     "remove": "node scripts/remove-release.mjs",
     "prune": "node scripts/remove-release.mjs",
-    "ios": "node scripts/set-ios.mjs"
+    "ios": "node scripts/set-ios.mjs",
+    "password": "node scripts/password.mjs"
   },
   "dependencies": {
     "@fontsource/bai-jamjuree": "^5.3.1",

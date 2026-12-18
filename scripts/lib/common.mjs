@@ -1,7 +1,7 @@
 // ของที่ script release / remove / migrate ใช้ร่วมกัน
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,14 +10,38 @@ export const CHANNEL_LABELS = { production: 'Production', uat: 'UAT' }
 const ALIASES = { prod: 'production', production: 'production', uat: 'uat' }
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-export const apkDir = join(root, 'public', 'apk')
-export const manifestPath = join(apkDir, 'releases.json')
+
+// --internal = ทำกับไฟล์ใน storage/ ของ internal server แทน GitHub
+export const internal = process.argv.includes('--internal')
+export const storageDir = resolve(root, process.env.STORAGE_DIR || 'storage')
+export const storageManifestPath = join(storageDir, 'releases.json')
+
+const publicManifestPath = join(root, 'public', 'apk', 'releases.json')
+export const apkDir = internal ? join(storageDir, 'apk') : join(root, 'public', 'apk')
+export const manifestPath = internal ? storageManifestPath : publicManifestPath
 
 export function parseChannel(value) {
   return value ? (ALIASES[value.toLowerCase()] ?? null) : null
 }
 
+// ครั้งแรก: สร้าง storage/releases.json จากข้อมูลแอปใน public/apk/releases.json
+// ไม่เอารายการเวอร์ชันมาด้วย เพราะเป็นลิงก์ GitHub ที่โหลดได้โดยไม่ต้องใส่รหัส
+export function ensureStorage() {
+  if (existsSync(storageManifestPath)) return
+  const { app, ios } = JSON.parse(readFileSync(publicManifestPath, 'utf8'))
+  const channels = Object.fromEntries(CHANNELS.map((c) => [c, []]))
+  mkdirSync(storageDir, { recursive: true })
+  writeJson(storageManifestPath, { internal: true, app, channels, ios })
+}
+
+// เขียนไฟล์ชั่วคราวก่อนแล้วค่อยเปลี่ยนชื่อ server จะไม่อ่านเจอไฟล์ที่เขียนค้างอยู่
+function writeJson(path, data) {
+  writeFileSync(`${path}.tmp`, `${JSON.stringify(data, null, 2)}\n`)
+  renameSync(`${path}.tmp`, path)
+}
+
 export function loadManifest() {
+  if (internal) ensureStorage()
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
   manifest.channels ??= {}
   for (const c of CHANNELS) manifest.channels[c] ??= []
@@ -25,7 +49,7 @@ export function loadManifest() {
 }
 
 export function saveManifest(manifest) {
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  writeJson(manifestPath, manifest)
 }
 
 export function appSlug(manifest) {
@@ -109,6 +133,10 @@ export function assetUrl(repo, tag, name) {
 // ---------- git: ส่ง releases.json ขึ้น GitHub เพื่อให้หน้าเว็บอัปเดต ----------
 
 export function commitAndPush(message) {
+  if (internal) {
+    console.log('  The internal website is updated. Refresh the page to see it.')
+    return
+  }
   const file = relative(root, manifestPath)
   run('git', ['add', file])
   const staged = run('git', ['diff', '--cached', '--quiet', '--', file], { capture: true, allowFail: true })

@@ -11,13 +11,16 @@
 // --channel ต้องใส่ทุกครั้ง (production หรือ uat) กันการปล่อยไฟล์ผิดช่อง
 // เสร็จแล้ว script จะ commit + push releases.json ให้ หน้าเว็บอัปเดตเองใน ~1 นาที
 // ใส่ --no-push ถ้าอยาก commit เอง
+//
+// ใส่ --internal เมื่อรันบน internal server: เก็บ APK ใน storage/ และต้องใส่รหัสก่อนโหลด (ไม่ใช้ GitHub)
 
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   CHANNEL_LABELS,
+  apkDir,
   appSlug,
   assetUrl,
   commitAndPush,
@@ -25,6 +28,7 @@ import {
   fail,
   fileInfo,
   githubRepo,
+  internal,
   loadManifest,
   mb,
   parseChannel,
@@ -48,6 +52,7 @@ const { values, positionals } = parseArgs({
     'notes-file': { type: 'string', short: 'f' },
     date: { type: 'string' },
     'no-push': { type: 'boolean' },
+    internal: { type: 'boolean' },
   },
 })
 
@@ -83,7 +88,17 @@ if (values['notes-file']) {
   notes.push(...lines)
 }
 
-try {
+// เก็บไฟล์ใน storage/apk/<channel>/ ของ server นี้
+function storeInternal() {
+  const file = `${channel}/${assetName}`
+  const target = join(apkDir, file)
+  mkdirSync(join(apkDir, channel), { recursive: true })
+  copyFileSync(source, target)
+  return { file, locked: true, ...fileInfo(target) }
+}
+
+// อัปโหลดขึ้น GitHub Releases
+function uploadToGithub() {
   const repo = githubRepo()
   if (releaseExists(tag)) fail(`GitHub release ${tag} already exists in ${repo}`)
 
@@ -102,21 +117,22 @@ try {
     prerelease: channel === 'uat',
   })
   rmSync(workDir, { recursive: true, force: true })
+  return { file: assetUrl(repo, tag, assetName), tag, size, sha256 }
+}
 
+try {
+  const stored = internal ? storeInternal() : uploadToGithub()
   releases.unshift({
     version: values.version,
     date: values.date ?? new Date().toISOString().slice(0, 10),
-    file: assetUrl(repo, tag, assetName),
-    tag,
-    size,
-    sha256,
+    ...stored,
     notes,
   })
   saveManifest(manifest)
 
   console.log(`\n✓ Added ${manifest.app.name} ${values.version} to ${label}`)
-  console.log(`  Download: ${releases[0].file}`)
-  console.log(`  SHA-256:  ${sha256}`)
+  console.log(`  ${internal ? 'File:    ' : 'Download:'} ${stored.file}`)
+  console.log(`  SHA-256:  ${stored.sha256}`)
   console.log(`  Source:   ${basename(source)}\n`)
 
   if (values['no-push']) {

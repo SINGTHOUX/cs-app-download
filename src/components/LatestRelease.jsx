@@ -1,6 +1,7 @@
+import DownloadButton from '@/components/DownloadButton'
 import QrTag from '@/components/QrTag'
 import useI18n from '@/hooks/useI18n'
-import { apkAbsoluteUrl, apkPath, formatBytes, formatDate, isAbsoluteUrl } from '@/utils/format'
+import { apkAbsoluteUrl, formatBytes, formatDate, isAbsoluteUrl, pageUrl } from '@/utils/format'
 
 const DownloadIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -26,7 +27,10 @@ function LatestRelease({ release, channel, minAndroid, platform, ios }) {
   // เปิดจาก iPhone และมีลิงก์ iPhone: แสดงเฉพาะของ iPhone
   const iphoneMode = platform.isIOS && ios
 
-  const qrTargets = [{ id: 'android', url: apkAbsoluteUrl(release.file) }]
+  // ต้องใส่รหัส: QR เปิดหน้านี้บนมือถือ แทนที่จะโหลดไฟล์ทันที
+  const qrTargets = [
+    { id: 'android', url: release.locked ? pageUrl(channel.id) : apkAbsoluteUrl(release.file), locked: release.locked },
+  ]
   if (ios) qrTargets.push({ id: 'ios', url: ios.url, kind: ios.kind })
 
   return (
@@ -61,10 +65,10 @@ function LatestRelease({ release, channel, minAndroid, platform, ios }) {
             {platform.isIOS && <p className="latest__ios">{t.iosOnly}</p>}
 
             <div className="latest__actions">
-              <a className="download-btn" href={apkPath(release.file)} download>
+              <DownloadButton className="download-btn" release={release} channel={channel}>
                 <DownloadIcon />
                 {isUat ? t.downloadUat : t.download}
-              </a>
+              </DownloadButton>
               {/* บนคอมแสดงปุ่ม iPhone เป็นปุ่มรอง (บน Android ไม่ต้องแสดง) */}
               {ios && !platform.isMobile && (
                 <a className="download-btn download-btn--secondary" href={ios.url} target="_blank" rel="noreferrer">

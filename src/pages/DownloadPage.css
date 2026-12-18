@@ -565,6 +565,122 @@
   border: 0;
 }
 
+/* ---------- หน้าต่างใส่รหัสผ่านก่อนโหลด ---------- */
+button.download-btn {
+  border: 0;
+  cursor: pointer;
+}
+
+button.history__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.password-dialog {
+  width: min(92vw, 420px);
+  padding: 28px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.password-dialog::backdrop {
+  background: rgba(36, 27, 27, 0.72);
+}
+
+.password-dialog h2 {
+  margin-bottom: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+
+.password-dialog__hint {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.password-dialog label {
+  display: block;
+  margin: 20px 0 6px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.password-dialog input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+}
+
+.password-dialog input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.password-dialog__error {
+  margin-top: 8px;
+  color: #b3261e;
+  font-size: 0.95rem;
+}
+
+.password-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.password-dialog__btn {
+  padding: 11px 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-dialog__btn:hover {
+  border-color: var(--muted);
+}
+
+.password-dialog__btn--primary {
+  border-color: var(--go);
+  background: var(--go);
+  color: #fff;
+}
+
+.password-dialog__btn--primary:hover {
+  border-color: var(--go-deep);
+  background: var(--go-deep);
+}
+
+.password-dialog__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.password-dialog__retry {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--go-deep);
+  text-underline-offset: 3px;
+}
+
 /* ---------- ขั้นตอนติดตั้ง ---------- */
 .install__head {
   display: flex;
