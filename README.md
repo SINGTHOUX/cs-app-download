@@ -1,174 +1,156 @@
-# CS App: หน้าดาวน์โหลด APK
+# CS App: หน้าดาวน์โหลดแอป
 
-หน้าเว็บสำหรับแจกไฟล์ APK ของแอป CS (Production และ UAT) ให้ทีมกดโหลดไปติดตั้งบนมือถือ Android
-สร้างด้วย React + [Vite](https://vite.dev/) หน้าเว็บอยู่บน **GitHub Pages** และไฟล์ APK อยู่บน **GitHub Releases** (ฟรีทั้งคู่)
+หน้าเว็บสำหรับแจกแอป CS ให้พนักงานติดตั้งบน Android (ไฟล์ APK) และ iPhone (TestFlight / App Store)
+มี 2 ช่อง คือ **Production** (ใช้งานจริง) และ **UAT** (ทดสอบ)
 
-```
-พนักงาน → https://<user>.github.io/<repo>/  →  กด Download APK  →  โหลดจาก GitHub Releases ทันที
-```
+เว็บรันบน internal server และต้องใส่รหัสผ่านก่อนโหลด
 
-> ⚠️ GitHub Pages แบบฟรีต้องใช้ repository แบบ **Public**
-> ใครที่ได้ลิงก์ก็เปิดหน้าเว็บและโหลด APK ได้ และโค้ดใน repo นี้ทุกคนเห็นได้
-> ห้ามใส่รหัสผ่าน, API key หรือข้อมูลลับใด ๆ ไว้ใน repo นี้
-> หน้าเว็บตั้ง `noindex` ไว้แล้ว เพื่อไม่ให้ Google เก็บไปแสดงในผลค้นหา
+> ⚠️ repo นี้เป็น **Public** ห้ามใส่รหัสผ่าน, API key หรือลิงก์ TestFlight ที่ต้องการปิดเป็นความลับ
+
+**สารบัญ:** [เริ่มใช้งาน](#เริ่มใช้งาน) · [งานประจำ](#งานประจำ) · [ติดตั้งบน server จริง](#ติดตั้งบน-server-จริง) · [iPhone](#iphone) · [ปรับแต่งหน้าเว็บ](#ปรับแต่งหน้าเว็บ) · [สำหรับนักพัฒนา](#สำหรับนักพัฒนา)
 
 ---
 
-## ตั้งค่า GitHub (ทำครั้งเดียว)
+## เริ่มใช้งาน
 
-### 1. ติดตั้งเครื่องมือ
-
-```bash
-brew install gh        # GitHub CLI
-gh auth login          # เลือก GitHub.com → HTTPS → Login with a web browser
-```
-
-### 2. สร้าง repository และ push โค้ดขึ้นไป
-
-ในโฟลเดอร์ `app_hosting`:
+ต้องมี Docker และ Node.js 22.12 ขึ้นไป (Node.js ใช้กับคำสั่ง `npm run ...`)
 
 ```bash
-git init -b main
-git add .
-git commit -m "CS App download page"
-gh repo create cs-app-download --public --source . --push
+docker compose up -d --build     # เปิดเว็บที่ http://localhost:8080
+npm run manage                   # เพิ่ม APK และสร้างรหัสผ่าน
 ```
 
-เปลี่ยนชื่อ `cs-app-download` ได้ตามต้องการ (จะเป็นส่วนหนึ่งของ URL)
+| ต้องการ | คำสั่ง |
+| --- | --- |
+| ดูว่าใครโหลด หรือใส่รหัสผิด | `docker compose logs -f` |
+| ปิดเว็บ (ข้อมูลไม่หาย) | `docker compose down` |
+| ใช้โค้ดเวอร์ชันใหม่ | `docker compose up -d --build` |
+| เปลี่ยนพอร์ต | `PORT=9000 docker compose up -d` |
+| หา IP ของ Mac เพื่อเปิดจากมือถือใน Wi-Fi เดียวกัน | `ipconfig getifaddr en0` แล้วเข้า `http://<IP>:8080` |
 
-### 3. เปิด GitHub Pages
+ผู้ใช้จะเห็นแบบนี้:
 
-1. เปิด repo บน github.com → **Settings** → **Pages**
-2. ที่ **Build and deployment → Source** เลือก **GitHub Actions**
-3. ไปที่แท็บ **Actions** → เลือก **Deploy to GitHub Pages** → กด **Run workflow**
-4. รอประมาณ 1 นาที เว็บจะอยู่ที่ `https://<ชื่อ user>.github.io/cs-app-download/`
-
-หลังจากนี้ ทุกครั้งที่ push เข้า `main` หน้าเว็บจะ build และอัปเดตเองอัตโนมัติ (ดูไฟล์ `.github/workflows/deploy.yml`)
+```
+Android:  กด Download APK       → ใส่รหัส → เริ่มโหลด APK ทันที
+iPhone:   กด Install on iPhone  → ใส่รหัส → เปิด TestFlight ทันที
+รหัสผิด:  ขึ้น "Invalid password" และโหลดไม่ได้
+```
 
 ---
 
-## เพิ่ม APK เวอร์ชันใหม่
+## งานประจำ
+
+### เพิ่ม APK และสร้างรหัสผ่าน
 
 ```bash
-# เวอร์ชันทดสอบ
-npm run release -- path/to/app-uat.apk --channel uat --version 1.2.0-rc1 --notes "ทดสอบฟีเจอร์ A"
-
-# เวอร์ชันใช้งานจริง
-npm run release -- path/to/app-release.apk --channel production --version 1.2.0 \
-  --notes "แก้ปัญหาแชตโหลดช้า" --notes "เพิ่มเทมเพลตข้อความ"
-
-# notes หลายข้อ เขียนไว้ในไฟล์
-npm run release -- path/to/app-release.apk --channel production --version 1.2.0 --notes-file notes.txt
+npm run manage
 ```
 
-ตัวอย่าง `notes.txt` (บรรทัดว่างและเครื่องหมาย `-` `•` ข้างหน้าจะถูกตัดออกให้):
+ตอบคำถามทีละข้อ แล้วดูคำสั่งก่อนกด `y` เพื่อรัน หน้าเว็บอัปเดตทันที ไม่ต้อง build หรือ restart
 
+ครั้งแรกจะถามว่า server อยู่ที่ไหน (เปลี่ยนทีหลังด้วย `npm run manage -- --setup`)
+- **On this computer:** เว็บรันอยู่ในเครื่องนี้
+- **On another server, over SSH:** รันจากเครื่องตัวเอง แล้วส่งไฟล์ไปที่ server ให้
+
+หรือรันคำสั่งเองบนเครื่องที่เปิดเว็บ:
+
+```bash
+npm run release -- app.apk --channel uat --version 1.0.7 --notes "แก้บัค A" --notes "เพิ่ม B" --internal
 ```
-- Attach photos from the camera in chat
-- Faster case list
-- Fixed notifications not showing when the app is closed
+
+- **ต้องมี `--internal`** ถ้าไม่ใส่ APK จะถูกอัปโหลดขึ้น GitHub ให้ทุกคนโหลดได้ (`remove`, `prune` และ `ios` ก็ต้องใส่เช่นกัน)
+- `--channel` ใช้ `production` (หรือ `prod`) หรือ `uat`
+- `--notes-file notes.txt` อ่าน What's new จากไฟล์ (1 บรรทัด = 1 ข้อ)
+- `--date 2026-12-01` กำหนดวันที่เอง (ไม่ใส่ = วันนี้)
+- **เวอร์ชันที่เพิ่มทีหลังสุดจะแสดงเป็นเวอร์ชันล่าสุด** ไม่ได้ดูจากเลขเวอร์ชัน
+
+### รหัสผ่าน
+
+```bash
+npm run password -- --channel uat --label "QA team"
+npm run password -- --channel production --label "Branch A" --days 30   # หมดอายุใน 30 วัน
+npm run password -- --channel all --label "IT"                          # ใช้ได้ทั้งสองช่อง
+npm run password -- --list
+npm run password -- --revoke a1b2c3                                     # ยกเลิกด้วย id จาก --list
 ```
 
-คำสั่งนี้จะ
-1. สร้าง GitHub Release ชื่อ `production-v1.2.0` หรือ `uat-v1.2.0-rc1` แล้วอัปโหลด APK เข้าไป (UAT จะติดป้าย Pre-release)
-2. คำนวณขนาดไฟล์และ SHA-256
-3. ใส่เวอร์ชันนี้ไว้บนสุดของช่องนั้นใน `public/apk/releases.json`
-4. commit + push `releases.json` → หน้าเว็บอัปเดตเองในประมาณ 1 นาที
+- รหัสแสดง**ครั้งเดียว**ตอนสร้าง ถ้าลืมให้ยกเลิกแล้วสร้างใหม่
+- รหัสเดียวใช้ได้ทั้ง Android และ iPhone และใช้ซ้ำได้จนกว่าจะหมดอายุหรือถูกยกเลิก
+- ควรแยกรหัสตามทีม จะได้ยกเลิกทีละทีมและเห็นใน log ว่ารหัสของทีมไหนถูกใช้
+- ใส่ผิดครบ 10 ครั้งใน 10 นาที IP นั้นต้องรอ (ล้างการนับด้วย `docker compose restart`)
+  ใน Docker Desktop ทุกเครื่องอาจเห็นเป็น IP เดียวกัน จึงอาจต้องรอพร้อมกันทุกคน
 
-ข้อควรรู้
-- ต้องใส่ `--channel` ทุกครั้ง (`production` หรือย่อว่า `prod`, `uat`) กันการปล่อยไฟล์ผิดช่อง
-- `--version` ใช้ได้เฉพาะตัวอักษร ตัวเลข `.` `-` `+` `_` เช่น `1.2.0`, `1.2.0-rc1`
-- มีหลายข้อใน "What's new" ใส่ `--notes` ซ้ำได้ หรือเขียนในไฟล์แล้วใช้ `--notes-file notes.txt` (1 บรรทัด = 1 ข้อ)
-- ใส่ `--date 2026-12-01` ถ้าต้องการกำหนดวันที่เอง (ไม่ใส่ = วันนี้)
-- ใส่ `--no-push` ถ้าอยาก commit / push เอง
-- ไฟล์ APK แต่ละไฟล์ต้องเล็กกว่า 2 GB (ข้อจำกัดของ GitHub Releases)
-- ไฟล์ APK **ไม่ได้อยู่ใน git** (ตั้งใน `.gitignore` แล้ว) อยู่บน GitHub Releases อย่างเดียว
+### ลบเวอร์ชันเก่า
 
-### ลงทั้ง UAT และ Production ในมือถือเครื่องเดียว
-ถ้าสองเวอร์ชันใช้ applicationId เดียวกัน การลง UAT จะทับ Production (หรือติดตั้งไม่ได้ถ้า sign คนละ key)
-ให้ตั้ง `applicationIdSuffix ".uat"` ใน build type หรือ flavor ของ UAT ใน `build.gradle`
+```bash
+npm run remove -- --channel uat --version 1.0.6 --internal     # ลบเวอร์ชันเดียว
+npm run prune -- --keep 10 --internal                          # เก็บแค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง
+npm run prune -- --keep 3 --channel uat --dry-run --internal   # ดูก่อนว่าจะลบอะไร ยังไม่ลบจริง
+```
+
+มีการถามยืนยันก่อนลบ ลบแล้วกู้คืนไม่ได้
+
+### สำรองข้อมูล
+
+APK, รายการเวอร์ชัน, ลิงก์ iPhone และรหัสผ่านอยู่ใน `storage/` ทั้งหมด และไม่ขึ้น git ให้สำรองโฟลเดอร์นี้ไว้เสมอ
 
 ---
 
-## iPhone (TestFlight / App Store)
+## ติดตั้งบน server จริง
 
-iPhone ติดตั้งไฟล์จากเว็บโดยตรงไม่ได้ หน้าเว็บจึงใช้ปุ่มที่ลิงก์ไป **TestFlight public link** (ไม่ต้องกรอกอีเมล)
-
-```bash
-npm run ios -- --channel uat --url https://testflight.apple.com/join/AbCd1234 --version "1.0.6 (41)"
-npm run ios -- --channel production --url https://testflight.apple.com/join/XyZ98765 --version "1.0.6 (41)"
-npm run ios -- --channel uat --remove      # เอาปุ่ม iPhone ของช่องนี้ออก
-```
-
-- เปิดจาก iPhone: เห็นปุ่ม "Install on iPhone" และขั้นตอนติดตั้งแบบ iPhone แทนปุ่มดาวน์โหลด APK
-- เปิดจากคอม: มีปุ่ม iPhone เป็นปุ่มรอง และป้าย QR มีปุ่มสลับ Android / iPhone
-- `--version` ไม่บังคับ (เลขเวอร์ชันที่แสดงบน iPhone) ถ้า build iPhone ใหม่ให้รันคำสั่งเดิมด้วยเลขใหม่ ลิงก์ TestFlight ไม่เปลี่ยน
-- รับลิงก์ App Store (`https://apps.apple.com/...`) ได้ด้วย หน้าเว็บจะเปลี่ยนข้อความและขั้นตอนเป็นแบบ App Store ให้เอง
-- build บน TestFlight หมดอายุ 90 วัน ต้องอัปโหลด build ใหม่ก่อนครบ
-
-วิธีสร้าง public link: App Store Connect → แอป → TestFlight → (+) External Testing สร้างกลุ่ม → Add Builds → Submit Review →
-หลังผ่านรีวิว กด Create Public Link → Open to Anyone → Confirm แล้ว copy ลิงก์
-
-### Production แบบไม่หมดอายุ: App Store unlisted
-
-แอปขึ้น App Store แต่ค้นหาไม่เจอ เปิดได้จากลิงก์ตรงเท่านั้น ไม่หมดอายุ ไม่ต้องลง TestFlight อัปเดตผ่าน App Store เหมือนแอปทั่วไป
-
-1. App Store Connect → สร้าง version ใหม่ → ตั้ง Release เป็น **Manually release** (กันแอปขึ้นแบบ public ก่อนได้อนุมัติ)
-2. ใน **App Review Information** ใส่บัญชีทดสอบให้ Apple ล็อกอินได้ และเขียนใน Review Notes ว่า
-   "This app is for Lao Bullion Bank customer service staff only. We are requesting unlisted app distribution."
-3. Submit for Review
-4. เจ้าของบัญชี Apple Developer (Account Holder) ส่งคำขอที่ https://developer.apple.com/contact/request/unlisted-app/
-5. ได้อนุมัติแล้ว Distribution Method จะเป็น Unlisted → กด Release → copy ลิงก์ `https://apps.apple.com/...`
-6. `npm run ios -- --channel production --url https://apps.apple.com/app/... --version "1.0.6"`
-
-ข้อจำกัด: ทุกเวอร์ชันต้องผ่าน App Review (ปกติ 1–3 วัน) และ Apple ไม่รับแอปที่เป็น beta จึงใช้กับ UAT ไม่ได้ UAT ใช้ TestFlight ต่อ
-
-## Internal server: ใส่รหัสผ่านก่อนโหลด
-
-ใช้แทน GitHub Pages เมื่ออยากให้โหลดได้เฉพาะคนที่มีรหัส
-
-```
-Android: กด Download → ใส่รหัสผ่าน → ถูก: เริ่มโหลด APK / ผิด: โหลดไม่ได้
-iPhone:  กด Install on iPhone → ใส่รหัสผ่าน → ถูก: เปิด TestFlight ทันที / ผิด: ไม่ได้ลิงก์
-```
-
-APK, รายการเวอร์ชัน และรหัสผ่านอยู่ในโฟลเดอร์ `storage/` บน server (ไม่ขึ้น git) จึงไม่หายตอนอัปเดตโค้ดเว็บ
-ให้สำรองข้อมูลโฟลเดอร์นี้ไว้ด้วย
-
-### ทดสอบในเครื่องด้วย Docker (ยังไม่มี server)
-
-ต้องเปิด Docker Desktop ไว้ก่อน
+ใช้ Linux ที่มี Docker และ Node.js 22.12 ขึ้นไป และเปิดพอร์ต 8080 ให้เฉพาะเครือข่ายภายใน
 
 ```bash
-docker compose up -d --build     # http://localhost:8080
-docker compose logs -f           # ดูว่าใครโหลด หรือใส่รหัสผิด
-docker compose down              # ปิด (APK และรหัสผ่านใน storage/ ยังอยู่)
+# 1. บน server: ดึงโค้ด
+sudo mkdir -p /opt/cs-app && sudo chown $USER /opt/cs-app
+git clone https://github.com/SINGTHOUX/cs-app-download.git /opt/cs-app
+
+# 2. บนเครื่องเดิม: ส่ง APK และรหัสผ่านไป (ถ้าเริ่มใหม่ ให้รัน mkdir /opt/cs-app/storage บน server แทน)
+scp -r storage user@server:/opt/cs-app/
+
+# 3. บน server: เปิดเว็บ
+cd /opt/cs-app
+echo "APP_USER=$(id -u):$(id -g)" > .env
+docker compose up -d --build
 ```
 
-- เพิ่ม APK / สร้างรหัส: รัน `npm run manage` ในเครื่องตามปกติ เลือก server เป็น "On this computer" มีผลทันที ไม่ต้อง restart
-- เปิดจากมือถือใน Wi-Fi เดียวกัน: `http://<IP ของเครื่อง>:8080` (ดู IP บน Mac: `ipconfig getifaddr en0`)
-- เปลี่ยนพอร์ต: `PORT=9000 docker compose up -d`
-- แก้โค้ดเว็บแล้วต้องรัน `docker compose up -d --build` ใหม่
-- ใน Docker Desktop server อาจเห็นทุกเครื่องเป็น IP เดียวกัน ถ้ามีคนใส่รหัสผิดครบ 10 ครั้ง ทุกคนจะต้องรอ (`docker compose restart` เพื่อเริ่มนับใหม่)
+- `APP_USER` ทำให้ container อ่านไฟล์ใน `storage/` ได้ ต้องเป็น user เดียวกับที่ใช้ SSH ใน `npm run manage`
+- อัปเดตโค้ด: `git pull && docker compose up -d --build`
 
-เมื่อมี server แล้วใช้ไฟล์ชุดเดียวกันได้เลย บน Linux ให้ container ใช้ user เดียวกับเจ้าของโฟลเดอร์ `storage/`:
+### HTTPS
+
+ควรใช้ก่อนเปิดใช้งานจริง เพราะ `http://` ทำให้คนในเครือข่ายเดียวกันอาจดักรหัสได้
+วาง nginx ที่มี certificate ไว้ข้างหน้า:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+แล้วแก้ `compose.yaml` ให้เข้าได้ผ่าน nginx เท่านั้น และให้เว็บเห็น IP จริงของผู้ใช้:
+
+```yaml
+    ports:
+      - '127.0.0.1:8080:8080'
+    environment:
+      TRUST_PROXY: '1'
+```
+
+### ไม่ใช้ Docker
 
 ```bash
-mkdir -p storage
-APP_USER="$(id -u):$(id -g)" docker compose up -d --build
+npm ci && npm run build && npm start
 ```
 
-### ติดตั้งบน server แบบไม่ใช้ Docker (ต้องมี Node.js 22.12 ขึ้นไป)
+ตั้งค่าผ่าน environment: `PORT`, `HOST`, `TRUST_PROXY`, `STORAGE_DIR` (ดูคำอธิบายใน `server/index.mjs`)
+ถ้ามี nginx อยู่ข้างหน้า ให้ตั้ง `HOST=127.0.0.1` และ `TRUST_PROXY=1`
 
-คัดลอกโปรเจกต์ไปไว้บน server แล้วรันในโฟลเดอร์นั้น
+<details>
+<summary>ให้เว็บเปิดเองหลัง restart เครื่อง (systemd)</summary>
 
-```bash
-npm ci
-npm run build
-npm start                 # http://<IP ของ server>:8080  (เปลี่ยนพอร์ต: PORT=9000 npm start)
-```
-
-ให้รันเองหลัง restart เครื่อง (Linux) สร้าง `/etc/systemd/system/cs-app.service` โดยแก้ `User`, `WorkingDirectory` และ path ของ node (`which node`)
+สร้าง `/etc/systemd/system/cs-app.service` โดยแก้ `User` และ path ของ node (ดูจาก `which node`)
 
 ```ini
 [Unit]
@@ -188,204 +170,95 @@ WantedBy=multi-user.target
 
 ```bash
 sudo systemctl enable --now cs-app
-journalctl -u cs-app -f   # ดูว่าใครโหลด หรือใส่รหัสผิด
+journalctl -u cs-app -f      # ดู log
 ```
 
-### วิธีง่าย: `npm run manage`
-
-```bash
-npm run manage
-```
-
-ถามทีละข้อ (ไฟล์ APK, ช่อง, เวอร์ชัน, What's new, ชื่อเจ้าของรหัส) แล้วแสดงคำสั่งให้ดูก่อนรัน
-เลือกได้ว่าจะอัปโหลด APK, สร้างรหัสผ่าน หรือทำทั้งสองอย่าง
-
-- ครั้งแรกจะถามว่า server คือเครื่องนี้ หรือเครื่องอื่นผ่าน SSH (เปลี่ยนทีหลัง: `npm run manage -- --setup`)
-- แบบ SSH รันจากเครื่องตัวเองได้ ไม่ต้องล็อกอินเข้า server เอง ต้องติดตั้งโปรเจกต์บน server (Linux) ไว้ก่อน
-- user ที่ใช้ SSH ต้องเป็น user เดียวกับที่รันเว็บ (`User=` ใน systemd) ไม่อย่างนั้นเว็บจะอ่านไฟล์รหัสผ่านไม่ได้
-- ตอบ `n` ตอนท้าย ถ้าอยาก copy คำสั่งไปรันเอง
-
-### เพิ่ม APK ด้วยคำสั่งเอง
-
-ส่งไฟล์ APK ไปที่ server แล้วรันคำสั่งเดิมบน server โดยเติม `--internal` ไม่ต้อง build หรือ restart
-
-```bash
-npm run release -- cs-app.apk --channel uat --version 1.0.7 --notes "แก้บัค A" --internal
-```
-
-`remove`, `prune` และ `ios` ใช้ `--internal` ได้เหมือนกัน
-
-### สร้างรหัสผ่านด้วยคำสั่งเอง (รันบน server)
-
-```bash
-npm run password -- --channel uat --label "QA team"
-npm run password -- --channel production --label "Branch A" --days 30   # หมดอายุใน 30 วัน
-npm run password -- --channel all --label "IT"                          # ใช้ได้ทั้งสองช่อง
-npm run password -- --list
-npm run password -- --revoke a1b2c3                                     # ยกเลิกด้วย id
-```
-
-- รหัสแสดงครั้งเดียวตอนสร้าง ถ้าลืมให้ยกเลิกแล้วสร้างใหม่
-- รหัสเดียวใช้ซ้ำได้จนกว่าจะหมดอายุหรือถูกยกเลิก แยกรหัสตามทีมจะได้ยกเลิกทีละทีมได้
-- ใส่ผิดเกิน 10 ครั้งใน 10 นาที เครื่องนั้น (IP) ต้องรอก่อนลองใหม่
-
-### iPhone
-
-- ใช้รหัสผ่านเดียวกับ Android ของช่องนั้น server ซ่อนลิงก์ TestFlight ไว้จนกว่ารหัสจะถูก
-- เปลี่ยนลิงก์หรือเลขเวอร์ชัน (รันบน server): `npm run ios -- --channel uat --url <ลิงก์> --version "1.0.7 (42)" --internal`
-- **ลิงก์ที่เคยอยู่ใน repo นี้เป็น Public ไปแล้ว** คนที่มีลิงก์เดิมเข้า TestFlight ได้โดยไม่ต้องใส่รหัส
-  ให้สร้างกลุ่มใหม่ใน TestFlight เพื่อเอา public link ใหม่ ปิด public link ของกลุ่มเดิม แล้วตั้งลิงก์ใหม่ด้วย `--internal` เท่านั้น
-- รหัสกันได้ตอนขอลิงก์ คนที่ได้ลิงก์ไปแล้วยังส่งต่อได้ ตั้งจำนวนคนสูงสุดของ public link ได้ใน App Store Connect
-
-### ควรใช้ HTTPS
-
-ถ้าเปิดด้วย `http://` คนในเครือข่ายเดียวกันอาจดักรหัสได้ ให้วาง nginx ไว้ข้างหน้า แล้วตั้ง `HOST=127.0.0.1` และ `TRUST_PROXY=1` ให้ตัวเว็บ
-
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8080;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-}
-```
-
-### ก่อนเลิกใช้ GitHub
-
-APK บน GitHub Releases ยังโหลดได้โดยไม่ต้องใส่รหัส เมื่อ internal server พร้อมแล้วให้ลบ release เก่าและปิด GitHub Pages
+</details>
 
 ---
 
-## ลบเวอร์ชันเก่า
+## iPhone
+
+iPhone ติดตั้งไฟล์จากเว็บโดยตรงไม่ได้ เว็บจึงพาไปที่ TestFlight หรือ App Store แล้วผู้ใช้กด Install เอง
 
 ```bash
-# ลบทีละเวอร์ชัน
-npm run remove -- --channel uat --version 1.0.6
-
-# เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง ที่เก่ากว่านั้นลบทิ้ง
-npm run prune -- --keep 10
-
-# เฉพาะช่อง UAT เก็บไว้ 3 เวอร์ชัน
-npm run prune -- --keep 3 --channel uat
-
-# ดูก่อนว่าจะลบอะไร โดยยังไม่ลบจริง
-npm run prune -- --keep 10 --dry-run
+npm run ios -- --channel uat --url https://testflight.apple.com/join/AbCd1234 --version "1.0.7 (42)" --internal
+npm run ios -- --channel uat --remove --internal      # เอาปุ่ม iPhone ของช่องนี้ออก
 ```
 
-- แสดงรายการแล้วถามยืนยัน `(y/N)` ก่อนลบทุกครั้ง (ใส่ `--yes` เพื่อข้ามการถาม)
-- ลบทั้ง GitHub Release (รวม tag) และรายการใน `releases.json` แล้ว push ให้ ลบแล้วกู้คืนไม่ได้
-- "ล่าสุด" คือเวอร์ชันที่เพิ่มทีหลังสุด และ `prune` จะเก็บเวอร์ชันล่าสุดไว้เสมอ
-- ถ้าลบเวอร์ชันล่าสุดด้วย `remove` เวอร์ชันก่อนหน้าจะขึ้นเป็นเวอร์ชันล่าสุดแทน
+- **ต้องมี `--internal`** ถ้าไม่ใส่ ลิงก์จะถูก push ขึ้น GitHub ให้ทุกคนเห็น
+- `--version` คือเลขที่แสดงบนเว็บ เมื่อมี build ใหม่ให้รันคำสั่งเดิมด้วยเลขใหม่
+- build บน TestFlight หมดอายุใน 90 วัน
+- คนที่ใส่รหัสถูกแล้วยังส่งลิงก์ต่อได้ จำกัดจำนวนคนได้ที่ public link ใน App Store Connect
+
+**สร้างลิงก์ TestFlight:** App Store Connect → แอป → TestFlight → (+) External Testing สร้างกลุ่ม → Add Builds → Submit Review →
+หลังผ่านรีวิว กด Create Public Link → Open to Anyone → Confirm
+
+**เปลี่ยนลิงก์ที่หลุดไปแล้ว:** สร้างกลุ่มใหม่เพื่อเอาลิงก์ใหม่ ตั้งด้วย `--internal` ทดสอบ แล้วปิด public link ของกลุ่มเดิม
+
+<details>
+<summary>Production แบบไม่หมดอายุ: App Store unlisted</summary>
+
+แอปอยู่บน App Store แต่ค้นหาไม่เจอ เปิดได้จากลิงก์ตรงเท่านั้น และอัปเดตเหมือนแอปทั่วไป
+
+1. App Store Connect → สร้าง version ใหม่ → ตั้ง Release เป็น **Manually release** (กันแอปขึ้นแบบ public ก่อนได้อนุมัติ)
+2. ใน **App Review Information** ใส่บัญชีทดสอบให้ Apple ล็อกอินได้ และเขียนใน Review Notes ว่า
+   "This app is for Lao Bullion Bank customer service staff only. We are requesting unlisted app distribution."
+3. Submit for Review
+4. เจ้าของบัญชี Apple Developer (Account Holder) ส่งคำขอที่ https://developer.apple.com/contact/request/unlisted-app/
+5. ได้อนุมัติแล้ว Distribution Method จะเป็น Unlisted → กด Release → copy ลิงก์ `https://apps.apple.com/...`
+6. ตั้งลิงก์ด้วย `npm run ios` เหมือนด้านบน
+
+ทุกเวอร์ชันต้องผ่าน App Review และใช้กับแอปที่เป็น beta ไม่ได้ UAT จึงใช้ TestFlight ต่อ
+
+</details>
 
 ---
 
-## ทดสอบในเครื่อง
+## ปรับแต่งหน้าเว็บ
 
-```bash
-npm install      # ครั้งแรกครั้งเดียว
-npm run dev      # http://localhost:5173
-```
-
-QR code บนหน้าเว็บชี้ไปที่ลิงก์ GitHub Releases โดยตรง มือถือสแกนได้ทันทีแม้เปิดหน้าเว็บผ่าน localhost
-
----
-
-## Production กับ UAT
-
-หน้าเว็บแยกเป็น 2 ช่อง สลับได้ด้วยปุ่มมุมขวาบน
-- **Production** (สีแดง) คือเวอร์ชันใช้งานจริง และเป็นหน้าแรกที่ทุกคนเห็น
-- **UAT** (สีส้ม มี tag "Test build") คือเวอร์ชันทดสอบ ส่งลิงก์ตรงให้ทีมทดสอบได้ด้วย `?channel=uat`
-
-## ภาษา (EN / TH)
-
-หน้าเว็บเปิดเป็นภาษาอังกฤษก่อนเสมอ ผู้ใช้กดสลับ EN / TH ได้ที่มุมขวาบน และเบราว์เซอร์จะจำภาษาที่เลือกไว้
-ส่งลิงก์ภาษาไทยตรง ๆ ได้ด้วย `?lang=th` เช่น `...github.io/cs-app-download/?lang=th&channel=uat`
-
-- ข้อความบนหน้าเว็บทั้งหมดอยู่ใน `src/i18n/messages.js` (ก้อน `en` และ `th`)
-- ข้อความใน `releases.json` เช่น description, caption ของภาพ และ release notes เขียนได้ 2 แบบ
-  - ข้อความเดียว: `"notes": ["Fixed login bug"]` (แสดงเหมือนกันทุกภาษา)
-  - แยกภาษา: `"notes": [{ "en": "Fixed login bug", "th": "แก้บัคเข้าสู่ระบบ" }]`
-  ถ้าไม่มีภาษาที่เลือก จะแสดงภาษาอังกฤษแทน
-
-## ภาพหน้าจอแอป (App preview)
-
-วางภาพไว้ใน `public/screenshots/` แล้วแก้รายการใน `app.screenshots` ของ `public/apk/releases.json`
-แต่ละภาพมี `src`, `caption` และ `description` (ใส่แยกภาษาได้แบบ `{ "en": "...", "th": "..." }`)
-ถ้าลบ `screenshots` ออก ส่วน App preview จะซ่อนเอง
-
-## โลโก้และสี
-
-- โลโก้อยู่ที่ `public/logo.png` (ใช้เป็นทั้งไอคอนบนหน้าเว็บและ favicon) เปลี่ยนโดยวางไฟล์ใหม่ทับชื่อเดิม
-- สีหลักของแบรนด์ (#8D191B) และสีอื่น ๆ แก้ได้ที่ด้านบนของ `src/index.css`
-- ชื่อแอป คำอธิบาย และ Android ขั้นต่ำ แก้ได้ที่ส่วน `app` ใน `public/apk/releases.json`
-
----
-
-## คำสั่งทั้งหมด
-
-| คำสั่ง | ทำอะไร |
+| ต้องการแก้ | แก้ที่ |
 | --- | --- |
-| `npm run dev` | รันในเครื่อง แก้โค้ดแล้วหน้าเว็บอัปเดตทันที |
-| `npm run release -- <apk> --channel uat --version x.y.z` | อัปโหลด APK ขึ้น GitHub Releases + อัปเดตหน้าเว็บ |
-| `npm run ios -- --channel uat --url <TestFlight / App Store link>` | ตั้งปุ่มติดตั้งบน iPhone |
-| `npm run remove -- --channel uat --version x.y.z` | ลบเวอร์ชันที่ระบุ |
-| `npm run prune -- --keep 10` | เก็บไว้แค่ 10 เวอร์ชันล่าสุดของแต่ละช่อง |
-| `npm run build` | build ไว้ใน `dist/` (GitHub Actions ทำให้เองตอน push) |
-| `npm run manage` | ถาม-ตอบ: อัปโหลด APK ขึ้น internal server และสร้างรหัสผ่าน |
-| `docker compose up -d --build` | รันเว็บแบบใส่รหัสผ่านใน Docker |
-| `npm start` | รันเว็บบน internal server (ต้อง build ก่อน) |
-| `npm run password -- --channel uat --label "QA"` | สร้างรหัสผ่านสำหรับโหลดบน internal server |
-| `npm run lint` | ตรวจโค้ดด้วย oxlint |
+| ชื่อแอป คำอธิบาย Android ขั้นต่ำ รายการภาพหน้าจอ | ส่วน `app` ใน `storage/releases.json` |
+| ไฟล์ภาพหน้าจอ | `public/screenshots/` |
+| โลโก้และ favicon | `public/logo.png` |
+| สี | ด้านบนของ `src/index.css` (สีของ UAT อยู่ใน `src/pages/DownloadPage.css`) |
+| ข้อความบนเว็บ (EN / TH) | `src/i18n/messages.js` |
 
-## โครงสร้างโปรเจกต์
+- แก้ `storage/releases.json` มีผลทันที ไฟล์อื่นต้องรัน `docker compose up -d --build`
+- `storage/releases.json` สร้างจาก `public/apk/releases.json` แค่ครั้งแรก หลังจากนั้นแยกกัน
+- ข้อความใน `releases.json` แยกภาษาได้ เช่น `"notes": [{ "en": "Fixed login bug", "th": "แก้บัคเข้าสู่ระบบ" }]`
+- ลิงก์ตรง: `?channel=uat` เปิดช่อง UAT, `?lang=th` เปิดภาษาไทย
+
+**ลง UAT และ Production ในเครื่องเดียวกัน:** ตั้ง `applicationIdSuffix ".uat"` ให้ UAT ใน `build.gradle` ไม่อย่างนั้นจะติดตั้งทับกัน
+
+---
+
+## สำหรับนักพัฒนา
+
+สร้างด้วย React + [Vite](https://vite.dev/) ส่วน server ใช้ Node.js อย่างเดียว ไม่มี package เสริม
+
+```bash
+npm install
+npm run dev      # http://localhost:5173 (ข้อมูลจาก public/apk/releases.json ไม่มีรหัสผ่าน)
+npm run lint
+```
+
+ทดสอบส่วนรหัสผ่านด้วย `docker compose up -d --build` หรือ `npm run build && npm start`
 
 ```
-app_hosting/
-├── .github/workflows/
-│   └── deploy.yml          # build + deploy ขึ้น GitHub Pages เมื่อ push เข้า main
-├── Dockerfile              # image ของเว็บแบบใส่รหัสผ่าน
-├── compose.yaml            # docker compose up (พอร์ต + โฟลเดอร์ storage/)
-├── index.html
-├── vite.config.js          # ตั้งค่า Vite (base path สำหรับ GitHub Pages, alias @)
+├── Dockerfile, compose.yaml   # เปิดเว็บบน internal server
+├── server/
+│   ├── index.mjs              # แสดงหน้าเว็บ ตรวจรหัส ส่งไฟล์ APK
+│   └── passwords.mjs          # สร้าง / ตรวจ / ยกเลิกรหัสผ่าน
 ├── scripts/
-│   ├── add-release.mjs     # npm run release
-│   ├── remove-release.mjs  # npm run remove / prune
-│   ├── set-ios.mjs         # npm run ios (ลิงก์ TestFlight / App Store)
-│   ├── manage.mjs          # npm run manage (ถาม-ตอบ: อัปโหลด APK + สร้างรหัส)
-│   ├── password.mjs        # npm run password (รหัสผ่านสำหรับโหลด)
-│   └── lib/common.mjs      # ส่วนที่ใช้ร่วมกัน (gh, git, releases.json)
-├── server/                 # เว็บเซิร์ฟเวอร์ของ internal server
-│   ├── index.mjs           # npm start: แสดงหน้าเว็บ ตรวจรหัส ส่งไฟล์ APK
-│   └── passwords.mjs       # สร้าง / ตรวจ / ยกเลิกรหัสผ่าน
-├── storage/                # APK + รายการเวอร์ชัน + รหัสผ่าน (มีเฉพาะบน server ไม่ขึ้น git)
-├── public/
-│   ├── logo.png            # โลโก้แอป / favicon
-│   ├── screenshots/        # ภาพหน้าจอแอปสำหรับส่วน App preview
-│   └── apk/
-│       └── releases.json   # รายการเวอร์ชันของทั้งสองช่อง (หน้าเว็บอ่านไฟล์นี้)
-└── src/
-    ├── main.jsx            # จุดเริ่มต้น + โหลดฟอนต์
-    ├── App.jsx
-    ├── index.css           # สี ฟอนต์ ค่าพื้นฐานทั้งแอป
-    ├── i18n/
-    │   ├── messages.js     # ข้อความทุกภาษา (en, th)
-    │   └── LanguageProvider.jsx
-    ├── pages/
-    │   ├── DownloadPage.jsx
-    │   └── DownloadPage.css
-    ├── components/
-    │   ├── AppIcon.jsx        # ไอคอนแอป
-    │   ├── AppPreview.jsx     # ภาพหน้าจอแอป + หน้าต่างขยายภาพ
-    │   ├── ChannelSwitch.jsx  # ปุ่มสลับ Production / UAT
-    │   ├── LanguageSwitch.jsx # ปุ่มสลับ EN / TH
-    │   ├── LatestRelease.jsx  # เวอร์ชันล่าสุด + ปุ่มดาวน์โหลด
-    │   ├── DownloadButton.jsx # ปุ่มโหลด (ถามรหัสถ้าไฟล์ต้องใช้รหัส)
-    │   ├── IosButton.jsx      # ปุ่มติดตั้งบน iPhone (ถามรหัสบน internal server)
-    │   ├── PasswordDialog.jsx # หน้าต่างใส่รหัสผ่าน
-    │   ├── QrTag.jsx          # QR code สำหรับสแกนจากคอม
-    │   ├── InstallSteps.jsx   # ขั้นตอนติดตั้ง
-    │   ├── ReleaseHistory.jsx # เวอร์ชันก่อนหน้า
-    │   └── CopyText.jsx       # SHA-256 + ปุ่มคัดลอก
-    ├── hooks/                 # useReleases, useChannel, useI18n, usePlatform
-    └── utils/
-        ├── channels.js        # ตั้งค่าช่อง Production / UAT
-        └── format.js          # ขนาดไฟล์ วันที่ และ URL (รองรับ base path ของ GitHub Pages)
+│   ├── manage.mjs             # npm run manage
+│   ├── add-release.mjs        # npm run release
+│   ├── remove-release.mjs     # npm run remove / prune
+│   ├── set-ios.mjs            # npm run ios
+│   ├── password.mjs           # npm run password
+│   └── lib/common.mjs         # ส่วนที่ใช้ร่วมกัน
+├── storage/                   # ข้อมูลของ internal server (ไม่ขึ้น git)
+├── public/                    # โลโก้ ภาพหน้าจอ และ releases.json ตั้งต้น
+└── src/                       # หน้าเว็บ: pages, components, hooks, i18n, utils
 ```
